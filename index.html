@@ -237,11 +237,17 @@ async function renderResults() {
     ${m.rows.map(r => `<div class="card" style="gap:6px;padding:12px 14px">
       <div class="row" style="align-items:center"><b style="font-size:14px">${esc(r.student)}さん</b><span class="chip ${cls[r.label]}">${r.label}</span></div>
       <span class="muted">${fmtDate(r.date)} ${esc(r.company)}・${yen(r.price)}</span>
+      ${r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたら押してください（押すまで案件元に報告されません）</span><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了を報告する</button></div>` : ''}
       ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
     </div>`).join('')}
   </div>` + nav();
 }
 
+async function confirmApply(id, btn) {
+  btn.disabled = true; btn.textContent = '送信中…';
+  try { await api('confirm', { id }); toast('申し込み完了を報告しました'); S.results = null; S.home = null; renderResults(); }
+  catch (e) { btn.disabled = false; btn.textContent = '申し込み完了を報告する'; toast('送れませんでした：' + e.message); }
+}
 async function startReport(id) {
   if (!S.cases) { loading('手動で報告'); try { S.cases = (await api('cases')).cases; } catch (e) { return fail(e); } }
   S.report = { caseId: id || '', q: '', done: false };
