@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>careerlink</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans JP',sans-serif;color:#111111;background:#F4F5F3;-webkit-text-size-adjust:100%}
+a{color:#0B6E4F;text-decoration:none}
+button{font:inherit;cursor:pointer}
+#app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.top{padding:16px;background:#FFFFFF;border-bottom:1px solid #E2E4E0;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+.top h1{margin:0;font-size:17px}
+.back{border:none;background:none;width:36px;height:36px;display:flex;align-items:center;justify-content:center;margin-left:-8px}
+.body{flex:1;padding:12px 16px 96px;display:flex;flex-direction:column;gap:12px}
+.card{background:#FFFFFF;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.lbl{font-size:11px;color:#555555}
+.big{font-size:22px;font-weight:700}
+.big small{font-size:12px;font-weight:500}
+.green{color:#0B6E4F}
+.muted{font-size:12px;color:#555555;line-height:1.6}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.chip{font-size:12px;padding:4px 8px;border-radius:6px;font-weight:700;white-space:nowrap}
+.c-ok{background:#E3F1EA;color:#0B6E4F}.c-wait{background:#EEF0F4;color:#33415C}.c-ng{background:#F7E8E1;color:#8A3B12}
+.primary{border:none;background:#0B6E4F;color:#FFFFFF;border-radius:14px;padding:16px;font-size:16px;font-weight:700;min-height:52px;width:100%}
+.primary.sm{font-size:13px;padding:10px;min-height:44px;border-radius:10px}
+.ghost{border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:10px;padding:10px;font-size:13px;min-height:44px;width:100%}
+.alert{background:#FFF4E5;border:1px solid #F0C98A;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#5C3A00;font-size:12px}
+.alert b{display:block;font-size:13px;color:#7A4A00}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{white-space:nowrap;border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:999px;padding:7px 14px;font-size:13px;min-height:36px}
+.tab.on{border-color:#111111;background:#111111;color:#FFFFFF;font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;border:1px solid #CFD3CC;border-radius:10px;padding:11px 12px;color:#111111;background:#FFFFFF;width:100%}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#555555}
+.new{align-self:flex-start;font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:#0B6E4F;color:#FFFFFF}
+.cname{font-size:14px;font-weight:700;line-height:1.5}
+.price{font-size:16px;font-weight:700;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:#E7E9E5;overflow:hidden}.bar i{display:block;height:8px;background:#0B6E4F}
+.msg{background:#FFFFFF;border-radius:16px;padding:16px;font-size:14px;line-height:1.7;white-space:pre-wrap;word-break:break-all}
+.note-ok{background:#E3F1EA;border-radius:12px;padding:12px 14px;font-size:12px;color:#1E4D3B;line-height:1.6}
+.note-ok b{display:block;font-size:13px;color:#0B6E4F}
+nav{position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;border-top:1px solid #E2E4E0;padding:6px 0 calc(10px + env(safe-area-inset-bottom))}
+nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+nav button{border:none;background:none;font-size:12px;color:#555555;padding:10px 0}
+nav button.on{color:#0B6E4F;font-weight:700}
+.foot{position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;border-top:1px solid #E2E4E0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+.foot div{max-width:488px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111111;color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.sel{border:2px solid #0B6E4F !important;background:#E3F1EA !important}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid #CFD3CC;background:#FFFFFF;border-radius:12px;padding:12px;text-align:left;color:#111111;min-height:56px}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><span class="muted">読み込み中…</span></div></div>
+<div class="toast" id="toast"></div>
+<script>
+// ===== 設定 =====
+const LIFF_ID = '[LIFF_ID]';
+const API_URL = 'https://script.google.com/macros/s/AKfycbw3X7rfNqiJljCSKInTEVFrCKwcJeDHzZBfgQS7_PTmTxkS1-AORP85-CYLztbeoyQu/exec';
+const NOTION_URL = 'https://app.notion.com/p/2fd68782c74c8058bb04d479b2bade96'; // CareerLink_Partner（パソコン用）
+
+// ===== 状態 =====
+const S = { view: 'home', home: null, cases: null, results: null, tab: 'all', q: '', month: 0, share: null, report: null };
+const $app = document.getElementById('app');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const yen = n => (n == null || n === '' ? '単価未定' : Number(n).toLocaleString('ja-JP') + '円');
+const toast = t => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2000); };
+const back = '<button class="back" aria-label="戻る" onclick="go(S.prev||\'home\')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>';
+
+async function api(action, extra) {
+  const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, extra || {})) });
+  const j = await res.json();
+  if (!j.ok) throw Object.assign(new Error(j.error), j);
+  return j;
+}
+function go(v) { S.prev = S.view; S.view = v; render(); window.scrollTo(0, 0); }
+function nav() {
+  const b = (v, l) => `<button class="${S.view === v ? 'on' : ''}" onclick="go('${v}')">${l}</button>`;
+  return `<nav><div>${b('home', 'ホーム')}${b('cases', '案件')}${b('results', '成果')}</div></nav>`;
+}
+function fmtDate(d) { if (!d) return ''; const x = new Date(d.length > 10 ? d : d + 'T00:00:00+09:00'); return (x.getMonth() + 1) + '/' + x.getDate() + '（' + '日月火水木金土'[x.getDay()] + '）'; }
+function caseMeta(c) { return [c.kind, c.area, c.date ? fmtDate(c.date) + '〜' : ''].filter(Boolean).join('・'); }
+
+// ===== 画面 =====
+function render() {
+  const v = S.view;
+  if (v === 'home') return renderHome();
+  if (v === 'cases') return renderCases();
+  if (v === 'share') return renderShare();
+  if (v === 'results') return renderResults();
+  if (v === 'report') return renderReport();
+}
+function loading(title) { $app.innerHTML = `<div class="top"><h1>${title}</h1></div><div class="center"><span class="muted">読み込み中…</span></div>` + nav(); }
+
+async function renderHome() {
+  if (!S.home) { loading('careerlink'); try { S.home = await api('home'); } catch (e) { return fail(e); } }
+  const h = S.home, s = h.summary;
+  $app.innerHTML = `
+  <div class="top" style="justify-content:space-between"><div><div class="lbl">careerlink パートナー</div><h1 style="font-size:20px">${esc(h.me.name)} さん</h1></div></div>
+  <div class="body">
+    <div class="card">
+      <div class="row"><b style="font-size:14px">${s.month}月の成果</b><a href="#" onclick="go('results');return false" style="font-size:12px;font-weight:500">くわしく見る</a></div>
+      <div class="grid3">
+        <div><div class="lbl">送客</div><div class="big">${s.count}<small>件</small></div></div>
+        <div><div class="lbl">売上</div><div class="big">${s.sales.toLocaleString()}<small>円</small></div></div>
+        <div><div class="lbl">報酬額（目安）</div><div class="big green">${s.reward.toLocaleString()}<small>円</small></div></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span><span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
+    </div>
+    ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button class="primary" onclick="go('cases')">案件を選んで友達に送る</button>
+      <span class="muted" style="text-align:center;font-size:11px">友達がリンクから名前を入れると、自動で成果に記録されます</span>
+      <a href="#" onclick="startReport();return false" style="font-size:12px;text-align:center;padding:6px">リンクを使わずに申し込んだ場合はこちらから報告</a>
+    </div>
+    <div class="card">
+      <div class="row"><b style="font-size:14px">おすすめ案件</b><a href="#" onclick="go('cases');return false" style="font-size:12px;font-weight:500">すべて見る</a></div>
+      ${h.cases.map(c => `<a href="#" onclick="openShare('${c.id}');return false" class="row" style="color:#111111"><span style="font-size:13px">${esc(c.name)}</span><b style="font-size:13px;white-space:nowrap">${yen(c.price)}</b></a>`).join('')}
+    </div>
+    <a href="${NOTION_URL}" target="_blank" style="font-size:12px;text-align:center;padding:6px">パソコンで見る（Notion）</a>
+  </div>` + nav();
+}
+
+function catOf(c) {
+  const k = c.kind || '';
+  if (/29|30/.test(k)) return '29';
+  if (/エージェント/.test(k)) return 'ag';
+  if (/イベント/.test(k)) return 'ev';
+  return 'other';
+}
+async function renderCases() {
+  if (!S.cases) { loading('案件一覧'); try { S.cases = (await api('cases')).cases; } catch (e) { return fail(e); } }
+  const tabs = [['all', 'すべて'], ['ev', 'イベント'], ['ag', 'エージェント'], ['29', '29卒〜']];
+  const q = S.q.trim();
+  const list = S.cases.filter(c => (S.tab === 'all' || catOf(c) === S.tab) && (!q || c.name.includes(q)));
+  $app.innerHTML = `
+  <div class="top" style="flex-direction:column;align-items:stretch;gap:10px">
+    <h1>案件一覧</h1>
+    <input type="search" placeholder="案件名で検索" value="${esc(S.q)}" oninput="S.q=this.value;renderCasesList()" aria-label="案件を検索">
+    <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderCases()">${l}</button>`).join('')}</div>
+  </div>
+  <div class="body" id="clist">${casesList(list)}</div>` + nav();
+}
+function renderCasesList() {
+  const q = S.q.trim();
+  document.getElementById('clist').innerHTML = casesList(S.cases.filter(c => (S.tab === 'all' || catOf(c) === S.tab) && (!q || c.name.includes(q))));
+}
+function casesList(list) {
+  if (!list.length) return '<div class="center"><span class="muted">当てはまる案件がありません</span></div>';
+  return `<span class="muted">${list.length}件・単価の高い順</span>` + list.map(c => `
+    <div class="card" style="gap:8px">
+      <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
+      <span class="muted">${esc(caseMeta(c))}</span>
+      ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div>`
+        : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
+      ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
+    </div>`).join('');
+}
+function findCase(id) { return (S.cases || []).concat((S.home && S.home.cases) || []).find(c => c.id === id); }
+function openDetail(id) { const c = findCase(id); alertBox(c.name, c.note || '詳しい情報はありません'); }
+function alertBox(t, body) {
+  S.share = { detail: true, title: t, body };
+  go('share');
+}
+
+async function getLink(id) {
+  S.links = S.links || {};
+  if (!S.links[id]) S.links[id] = (await api('link', { caseId: id })).link;
+  return S.links[id];
+}
+async function openShare(id) {
+  S.share = { id, loading: true }; go('share');
+  try { S.share = Object.assign({ id }, await getLink(id)); } catch (e) { S.share = { id, error: e.message }; }
+  if (S.view === 'share') render();
+}
+async function copyFor(id) {
+  try { const l = await getLink(id); await copy(l.message); } catch (e) { toast('コピーできませんでした'); }
+}
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
+  toast('コピーしました');
+}
+function renderShare() {
+  const sh = S.share || {};
+  if (sh.detail) {
+    $app.innerHTML = `<div class="top">${back}<h1>案件の詳細</h1></div><div class="body"><b>${esc(sh.title)}</b><div class="msg">${esc(sh.body)}</div></div>`;
+    return;
+  }
+  const c = findCase(sh.id) || {};
+  let inner;
+  if (sh.loading) inner = '<div class="center"><span class="muted">あなた専用のリンクを作っています…</span></div>';
+  else if (sh.error) inner = `<div class="center"><span class="muted">${esc(sh.error)}</span></div>`;
+  else inner = `
+    <span style="font-size:13px;font-weight:700">送られるメッセージ</span>
+    <div class="msg">${esc(sh.message)}</div>
+    <div class="note-ok"><b>このリンクはあなた専用です</b>友達がこのリンクから名前を入れると、あなたの送客として自動で記録されます。主催者の申込URLを直接送ると記録されないので、必ずこのリンクを送ってください。</div>
+    ${c.note ? `<div class="card" style="gap:4px"><b style="font-size:13px">送る前に確認（条件など）</b><span class="muted" style="white-space:pre-wrap">${esc(c.note)}</span></div>` : ''}`;
+  $app.innerHTML = `<div class="top">${back}<h1>友達に送る</h1></div><div class="body" style="padding-bottom:160px">${inner}</div>
+  ${sh.message ? `<div class="foot"><div><button class="primary" onclick="shareNow()">LINEの友達を選んで送る</button><button class="ghost" onclick="copy(S.share.message)">文面をコピー（グループやインスタに貼る）</button></div></div>` : ''}`;
+}
+async function shareNow() {
+  const text = S.share.message;
+  try {
+    if (liff.isApiAvailable('shareTargetPicker')) {
+      const r = await liff.shareTargetPicker([{ type: 'text', text }]);
+      if (r) toast('送りました');
+    } else {
+      location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+    }
+  } catch (e) { toast('送れませんでした。コピーして送ってください'); }
+}
+
+async function renderResults() {
+  if (!S.results) { loading('成果・報酬'); try { const r = await api('results'); S.results = r.results; S.appealForm = r.appealForm; } catch (e) { return fail(e); } }
+  const R = S.results;
+  if (!R.length) { $app.innerHTML = `<div class="top"><h1>成果・報酬</h1></div><div class="center"><span class="muted">まだ送客の記録がありません</span></div>` + nav(); return; }
+  const m = R[S.month] || R[0], s = m.summary;
+  const cls = { '確定': 'c-ok', '確認中': 'c-wait', '否認': 'c-ng' };
+  $app.innerHTML = `
+  <div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>
+    <div class="tabs">${R.map((x, i) => `<button class="tab ${i === S.month ? 'on' : ''}" onclick="S.month=${i};renderResults()">${Number(x.month.slice(5))}月</button>`).join('')}</div></div>
+  <div class="body">
+    <div class="card">
+      <div class="grid2"><div><div class="lbl">売上（案件の単価の合計）</div><div class="big">${s.sales.toLocaleString()}<small>円</small></div></div>
+      <div><div class="lbl">あなたの報酬額（目安）</div><div class="big green">${s.reward.toLocaleString()}<small>円</small></div></div></div>
+      <div class="muted" style="background:#EEF0F4;border-radius:8px;padding:10px;color:#33415C">${esc(m.payout)}</div>
+      <span class="lbl">報酬額はあなたのランクの報酬率で計算した目安です。確定額は支払通知でお知らせします。</span>
+    </div>
+    <b style="font-size:13px">送客の明細（${m.rows.length}件）</b>
+    ${m.rows.map(r => `<div class="card" style="gap:6px;padding:12px 14px">
+      <div class="row" style="align-items:center"><b style="font-size:14px">${esc(r.student)}さん</b><span class="chip ${cls[r.label]}">${r.label}</span></div>
+      <span class="muted">${fmtDate(r.date)} ${esc(r.company)}・${yen(r.price)}</span>
+      ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
+    </div>`).join('')}
+  </div>` + nav();
+}
+
+async function startReport(id) {
+  if (!S.cases) { loading('手動で報告'); try { S.cases = (await api('cases')).cases; } catch (e) { return fail(e); } }
+  S.report = { caseId: id || '', q: '', done: false };
+  go('report');
+}
+function renderReport() {
+  const r = S.report;
+  if (r.done) {
+    $app.innerHTML = `<div class="top"><h1>手動で報告</h1></div><div class="center">
+      <b style="font-size:18px">報告しました</b><span class="muted">案件元への報告はこちらで自動で行います。結果は「成果」タブで確認できます。</span>
+      <button class="ghost" style="max-width:280px" onclick="startReport()">続けてもう1件報告する</button><a href="#" onclick="go('results');return false">成果を見る</a></div>` + nav();
+    return;
+  }
+  const q = r.q.trim();
+  const list = S.cases.filter(c => !q || c.name.includes(q)).slice(0, 20);
+  $app.innerHTML = `<div class="top">${back}<div><h1>手動で報告する</h1><div class="lbl">専用リンクを使わずに申し込んだ場合だけ</div></div></div>
+  <div class="body" style="padding-bottom:110px">
+    <b style="font-size:13px">1. どの案件に送客しましたか？</b>
+    <input type="search" placeholder="案件名で検索" value="${esc(r.q)}" oninput="S.report.q=this.value;renderReport();this.focus&&setTimeout(()=>{const i=document.querySelector('input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length)},0)" aria-label="案件を検索">
+    ${list.map(c => `<button class="pick ${r.caseId === c.id ? 'sel' : ''}" onclick="S.report.caseId='${c.id}';renderReport()"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:500">${esc(c.name)}</span><span class="lbl">${esc(caseMeta(c))}</span></span><b style="font-size:13px;white-space:nowrap">${yen(c.price)}</b></button>`).join('')}
+    <span class="lbl">案件元・単価は選んだ案件から自動で入ります</span>
+    <div class="card">
+      <b style="font-size:13px">2. 送客した学生</b>
+      <label>氏名（フルネーム）<input id="r-name" placeholder="例：山田 太郎"></label>
+      <label>大学<input id="r-univ" placeholder="例：関西学院大学"></label>
+      <label>卒年<select id="r-year"><option value="28">28卒</option><option value="27">27卒</option><option value="29">29卒</option><option value="30">30卒</option></select></label>
+      <div class="grid2"><label>申込日<input type="date" id="r-apply"></label><label>参加日<input type="date" id="r-join"></label></div>
+    </div>
+  </div>
+  <div class="foot"><div><button class="primary" id="r-go" onclick="submitReport()">この内容で報告する</button></div></div>`;
+  document.getElementById('r-apply').value = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+}
+async function submitReport() {
+  const r = S.report;
+  const st = { name: document.getElementById('r-name').value.trim(), univ: document.getElementById('r-univ').value.trim(), year: document.getElementById('r-year').value, applyDate: document.getElementById('r-apply').value, joinDate: document.getElementById('r-join').value };
+  if (!r.caseId) return toast('案件を選んでください');
+  if (!st.name || !st.univ) return toast('氏名と大学を入れてください');
+  const b = document.getElementById('r-go'); b.disabled = true; b.textContent = '送信中…';
+  try {
+    const out = await api('report', { caseId: r.caseId, student: st });
+    if (out.result.duplicate) toast('同じ学生の記録がすでにあります');
+    S.report.done = true; S.home = null; S.results = null; S.cases = null; render();
+  } catch (e) { b.disabled = false; b.textContent = 'この内容で報告する'; toast('送れませんでした：' + e.message); }
+}
+
+function fail(e) {
+  if (e.message === 'not_registered') {
+    $app.innerHTML = `<div class="center"><b style="font-size:17px">パートナー登録がまだです</b>
+      <span class="muted">careerlinkの公式LINEのトークに、フルネームを送ってください。登録が終わると使えるようになります。</span>
+      <button class="primary" style="max-width:280px" onclick="liff.closeWindow()">トークに戻る</button></div>`;
+    return;
+  }
+  $app.innerHTML = `<div class="center"><b>読み込めませんでした</b><span class="muted">${esc(e.message)}</span><button class="ghost" style="max-width:240px" onclick="location.reload()">もう一度読み込む</button></div>`;
+}
+
+// ===== 起動 =====
+liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
+  .then(() => {
+    const p = new URLSearchParams(location.search);
+    const v = p.get('v');
+    if (v === 'report') return startReport();
+    if (v === 'cases' || v === 'results') S.view = v;
+    render();
+  })
+  .catch(e => fail(e));
+</script>
+</body>
+</html>
