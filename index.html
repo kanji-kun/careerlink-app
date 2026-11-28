@@ -33,6 +33,8 @@ button{font:inherit;cursor:pointer}
 .alert b{display:block;font-size:13px;color:#7A4A00}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .tab{white-space:nowrap;border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:999px;padding:7px 14px;font-size:13px;min-height:36px}
+.tab.sub{min-height:32px;padding:5px 12px;font-size:12px}
+.ygroup{font-size:15px;font-weight:700;margin:10px 0 0;display:flex;align-items:baseline;gap:6px;color:#111111}.ygroup small{font-size:11px;font-weight:500;color:#5C6159}
 .tab.on{border-color:#111111;background:#111111;color:#FFFFFF;font-weight:700}
 input,select,textarea{font:inherit;font-size:16px;border:1px solid #CFD3CC;border-radius:10px;padding:11px 12px;color:#111111;background:#FFFFFF;width:100%}
 label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#555555}
@@ -66,7 +68,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbw3X7rfNqiJljCSKInTEVFr
 const NOTION_URL = 'https://app.notion.com/p/2fd68782c74c8058bb04d479b2bade96'; // CareerLink_Partner（パソコン用）
 
 // ===== 状態 =====
-const S = { view: 'home', home: null, cases: null, results: null, tab: 'all', q: '', month: 0, share: null, report: null };
+const S = { view: 'home', home: null, cases: null, results: null, tab: 'all', year: 'all', q: '', month: 0, share: null, report: null };
 const $app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = n => (n == null || n === '' ? '単価未定' : Number(n).toLocaleString('ja-JP') + '円');
@@ -129,38 +131,61 @@ async function renderHome() {
 
 function catOf(c) {
   const k = c.kind || '';
-  if (/29|30/.test(k)) return '29';
   if (/エージェント/.test(k)) return 'ag';
   if (/イベント/.test(k)) return 'ev';
   return 'other';
 }
+// 卒年：案件名に卒年があればそれを、なければ種別から読む（「28卒〜」は28〜30卒、「29/30卒」は29・30卒）
+function yearsOf(c) {
+  const re = /\d\d(?:[\/・、,]\d\d)*卒/;
+  const t = re.test(c.name || '') ? c.name : (c.kind || '');
+  const ys = new Set();
+  (t.match(/\d\d(?:[\/・、,]\d\d)*卒〜?/g) || []).forEach(m => {
+    const ns = m.match(/\d\d/g).map(Number);
+    ns.forEach(n => ys.add(n));
+    if (m.endsWith('〜')) for (let n = Math.max(...ns) + 1; n <= 30; n++) ys.add(n);
+  });
+  return [...ys].filter(n => n >= 25 && n <= 32).sort((a, b) => a - b);
+}
+function yearLabel(ys) { return ys.length ? ys.join('・') + '卒' : '卒年の指定なし'; }
+function filteredCases() {
+  const q = S.q.trim();
+  return S.cases.filter(c => (S.tab === 'all' || catOf(c) === S.tab)
+    && (S.year === 'all' || yearsOf(c).includes(Number(S.year)))
+    && (!q || c.name.includes(q)));
+}
 async function renderCases() {
   if (!S.cases) { loading('案件一覧'); try { S.cases = (await api('cases')).cases; } catch (e) { return fail(e); } }
-  const tabs = [['all', 'すべて'], ['ev', 'イベント'], ['ag', 'エージェント'], ['29', '29卒〜']];
-  const q = S.q.trim();
-  const list = S.cases.filter(c => (S.tab === 'all' || catOf(c) === S.tab) && (!q || c.name.includes(q)));
+  const tabs = [['all', 'すべて'], ['ev', 'イベント'], ['ag', 'エージェント']];
+  const yset = new Set(); S.cases.forEach(c => yearsOf(c).forEach(y => yset.add(y)));
+  const years = [['all', '全卒年']].concat([...yset].sort((a, b) => a - b).map(y => [String(y), y + '卒']));
   $app.innerHTML = `
   <div class="top" style="flex-direction:column;align-items:stretch;gap:10px">
     <h1>案件一覧</h1>
     <input type="search" placeholder="案件名で検索" value="${esc(S.q)}" oninput="S.q=this.value;renderCasesList()" aria-label="案件を検索">
-    <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderCases()">${l}</button>`).join('')}</div>
+    <div class="tabs" aria-label="卒年">${years.map(([k, l]) => `<button class="tab ${S.year === k ? 'on' : ''}" onclick="S.year='${k}';renderCases()">${l}</button>`).join('')}</div>
+    <div class="tabs" aria-label="種類">${tabs.map(([k, l]) => `<button class="tab sub ${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderCases()">${l}</button>`).join('')}</div>
   </div>
-  <div class="body" id="clist">${casesList(list)}</div>` + nav();
+  <div class="body" id="clist">${casesList(filteredCases())}</div>` + nav();
 }
-function renderCasesList() {
-  const q = S.q.trim();
-  document.getElementById('clist').innerHTML = casesList(S.cases.filter(c => (S.tab === 'all' || catOf(c) === S.tab) && (!q || c.name.includes(q))));
-}
+function renderCasesList() { document.getElementById('clist').innerHTML = casesList(filteredCases()); }
 function casesList(list) {
   if (!list.length) return '<div class="center"><span class="muted">当てはまる案件がありません</span></div>';
-  return `<span class="muted">${list.length}件・単価の高い順</span>` + list.map(c => `
+  const card = c => `
     <div class="card" style="gap:8px">
       <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
       <span class="muted">${esc(caseMeta(c))}</span>
       ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div>`
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
-    </div>`).join('');
+    </div>`;
+  if (S.year !== 'all') return `<span class="muted">${list.length}件・単価の高い順</span>` + list.map(card).join('');
+  // 全卒年のときは卒年ごとに分けて表示（卒年の早い順、指定なしは最後）
+  const groups = {};
+  list.forEach(c => { const ys = yearsOf(c); const k = ys.length ? ys.join(',') : '~'; (groups[k] = groups[k] || { ys, items: [] }).items.push(c); });
+  const keys = Object.keys(groups).sort((a, b) => a === '~' ? 1 : b === '~' ? -1 : (groups[a].ys[0] - groups[b].ys[0]) || (groups[a].ys.length - groups[b].ys.length));
+  return `<span class="muted">${list.length}件・卒年ごと／単価の高い順</span>` + keys.map(k =>
+    `<h2 class="ygroup">${yearLabel(groups[k].ys)}<small>${groups[k].items.length}件</small></h2>` + groups[k].items.map(card).join('')).join('');
 }
 function findCase(id) { return (S.cases || []).concat((S.home && S.home.cases) || []).find(c => c.id === id); }
 function openDetail(id) { const c = findCase(id); alertBox(c.name, c.note || '詳しい情報はありません'); }
