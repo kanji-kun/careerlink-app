@@ -33,6 +33,9 @@ button{font:inherit;cursor:pointer}
 .alert b{display:block;font-size:13px;color:#7A4A00}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .tab{white-space:nowrap;border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:999px;padding:7px 14px;font-size:13px;min-height:36px}
+.cond{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#F4F5F3;border-radius:8px;padding:8px 10px;font-size:12px;color:#111111;text-decoration:none;line-height:1.5}
+.cond b{font-size:11px;color:#555555;margin-right:6px}.ngtag{font-size:11px;font-weight:700;color:#8A3B12;background:#F7E8E1;border-radius:4px;padding:1px 6px}.cond .more{margin-left:auto;font-size:11px;color:#0B6E4F;font-weight:700}
+.cancel{align-self:flex-end;font-size:11px;color:#555555}
 .tab.sub{min-height:32px;padding:5px 12px;font-size:12px}
 .ygroup{font-size:15px;font-weight:700;margin:10px 0 0;display:flex;align-items:baseline;gap:6px;color:#111111}.ygroup small{font-size:11px;font-weight:500;color:#5C6159}
 .tab.on{border-color:#111111;background:#111111;color:#FFFFFF;font-weight:700}
@@ -115,6 +118,7 @@ async function renderHome() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span><span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
+    ${s.pendingConfirm ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>申し込み完了の報告待ちが${s.pendingConfirm}件あります</b>友達が申し込んだか確認して、どちらかを押してください</div><b>確認する</b></a>` : ''}
     ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
     <div style="display:flex;flex-direction:column;gap:6px">
       <button class="primary" onclick="go('cases')">案件を選んで友達に送る</button>
@@ -175,6 +179,7 @@ function casesList(list) {
     <div class="card" style="gap:8px">
       <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
       <span class="muted">${esc(caseMeta(c))}</span>
+      ${(() => { const k = condOf(c); return k.target || k.ng ? `<a href="#" onclick="openDetail('${c.id}');return false" class="cond">${k.target ? `<span><b>対象</b>${esc(k.target)}</span>` : ''}${k.ng ? '<span class="ngtag">NG条件あり</span>' : ''}<span class="more">条件を見る ›</span></a>` : ''; })()}
       ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div>`
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
@@ -186,6 +191,20 @@ function casesList(list) {
   const keys = Object.keys(groups).sort((a, b) => a === '~' ? 1 : b === '~' ? -1 : (groups[a].ys[0] - groups[b].ys[0]) || (groups[a].ys.length - groups[b].ys.length));
   return `<span class="muted">${list.length}件・卒年ごと／単価の高い順</span>` + keys.map(k =>
     `<h2 class="ygroup">${yearLabel(groups[k].ys)}<small>${groups[k].items.length}件</small></h2>` + groups[k].items.map(card).join('')).join('');
+}
+// 案件の条件の要約（カード用）：「対象」の行・ブロックから最初の数項目、NG条件があるか
+function condOf(c) {
+  const lines = String(c.note || '').split(/\n/).map(x => x.trim());
+  const items = []; let inBlock = false;
+  for (const l of lines) {
+    if (!l) { inBlock = false; continue; }
+    if (/^(▼|【|👤)/.test(l) && l.length <= 20) { inBlock = /対象|条件|学歴/.test(l) && !/NG|成果|非承認|送客/.test(l); continue; }
+    const m = l.match(/^(対象|学歴|条件)[：:]\s*(.+)/);
+    if (m) items.push(m[2]);
+    else if (inBlock) items.push(l.replace(/^[・\-]\s*/, ''));
+    if (items.length >= 3) break;
+  }
+  return { target: items.join('／').slice(0, 70), ng: /NG|非承認|対象外/.test(c.note || '') };
 }
 function findCase(id) { return (S.cases || []).concat((S.home && S.home.cases) || []).find(c => c.id === id); }
 function openDetail(id) { const c = findCase(id); alertBox(c.name, c.note || '詳しい情報はありません'); }
@@ -262,7 +281,8 @@ async function renderResults() {
     ${m.rows.map(r => `<div class="card" style="gap:6px;padding:12px 14px">
       <div class="row" style="align-items:center"><b style="font-size:14px">${esc(r.student)}さん</b><span class="chip ${cls[r.label]}">${r.label}</span></div>
       <span class="muted">${fmtDate(r.date)} ${esc(r.company)}・${yen(r.price)}</span>
-      ${r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたら押してください（押すまで案件元に報告されません）</span><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了を報告する</button></div>` : ''}
+      ${r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたか確認して、どちらかを押してください（押すまで案件元に報告されません）</span><div class="grid2"><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
+        : r.canCancel ? `<a href="#" class="cancel" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this);return false">間違えた場合は取り消す</a>` : ''}
       ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
     </div>`).join('')}
   </div>` + nav();
@@ -272,6 +292,12 @@ async function confirmApply(id, btn) {
   btn.disabled = true; btn.textContent = '送信中…';
   try { await api('confirm', { id }); toast('申し込み完了を報告しました'); S.results = null; S.home = null; renderResults(); }
   catch (e) { btn.disabled = false; btn.textContent = '申し込み完了を報告する'; toast('送れませんでした：' + e.message); }
+}
+async function cancelRow(id, student, company, el) {
+  if (!confirm(student + 'さんの「' + company + '」の記録を取り消します。よろしいですか？\n（案件元にはまだ報告されていません）')) return;
+  el.disabled = true; el.style.pointerEvents = 'none'; el.textContent = '取り消し中…';
+  try { await api('cancel', { id }); toast('取り消しました'); S.results = null; S.home = null; renderResults(); }
+  catch (e) { el.disabled = false; el.style.pointerEvents = ''; el.textContent = '取り消す'; toast('取り消せませんでした：' + e.message); }
 }
 async function startReport(id) {
   if (!S.cases) { loading('手動で報告'); try { S.cases = (await api('cases')).cases; } catch (e) { return fail(e); } }
