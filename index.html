@@ -118,6 +118,7 @@ function render() {
   if (v === 'report') return renderReport();
   if (v === 'payment') return renderPayment();
   if (v === 'rules') return renderRules();
+  if (v === 'bank') return renderBank();
 }
 function loading(title) { $app.innerHTML = `<div class="top"><h1>${title}</h1></div><div class="center"><span class="muted">読み込み中…</span></div>` + nav(); }
 
@@ -136,6 +137,7 @@ async function renderHome() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span>${s.unpaid ? `<span class="chip c-unpaid">未着金 ${s.unpaid}</span>` : ''}<span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
+    ${h.bank === false ? `<a href="#" onclick="openBank();return false" class="alert"><div><b>振込先がまだ登録されていません</b>報酬を受け取るために、はじめに1回だけ振込先を登録してください</div><b>登録する</b></a>` : ''}
     ${rankCard(h.rank)}
     ${h.payPending ? `<a href="#" onclick="S.rtab='pay';go('results');return false" class="alert"><div><b>支払通知の確認待ちが${h.payPending}件あります</b>金額と明細を見て、問題なければ「内容を確認しました」を押してください</div><b>確認する</b></a>` : ''}
     ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
@@ -146,6 +148,7 @@ async function renderHome() {
       <span class="muted" style="text-align:center;font-size:11px">友達がリンクから名前を入れると、自動で成果に記録されます</span>
       <a href="#" onclick="startReport();return false" style="font-size:12px;text-align:center;padding:6px">リンクを使わずに申し込んだ場合はこちらから報告</a>
       <a href="#" onclick="go('rules');return false" style="font-size:12px;text-align:center;padding:6px">報酬・ランク・支払いのルールを見る</a>
+      <a href="#" onclick="openBank();return false" style="font-size:12px;text-align:center;padding:6px">${h.bank ? '振込先を確認・変更する' : '振込先を登録する'}</a>
     </div>
     <div class="card">
       <div class="row"><b style="font-size:14px">おすすめ案件</b><a href="#" onclick="go('cases');return false" style="font-size:12px;font-weight:500">すべて見る</a></div>
@@ -376,7 +379,7 @@ function renderPayment() {
       <span class="muted">${RANK_JA[p.rank] || p.rank}・報酬率${pct(p.rate)}／確定${p.count}件・売上${p.sales.toLocaleString()}円${p.bonus ? `／ボーナス${p.bonus.toLocaleString()}円` : ''}</span>
       ${open ? `<span class="lbl">確認期限：${fmtDate(p.deadline)}（期限までに連絡がない場合は確認済みとして扱います）</span>` : ''}
     </div>
-    ${noBank ? `<div class="alert"><div><b>振込先がまだ登録されていません</b>振込先が登録されるまで振り込めません。パートナー登録フォームから振込先を登録してください（分からないときは公式LINEで質問してください）</div></div>` : ''}
+    ${noBank ? `<div class="alert"><div><b>振込先がまだ登録されていません</b>振込先が登録されるまで振り込めません。下のボタンから登録してください</div><b><a href="#" onclick="openBank();return false">登録する</a></b></div>` : ''}
     <div class="card" style="gap:8px">${blocks}</div>
     ${p.comment ? `<div class="card" style="gap:6px"><b style="font-size:13px">送った異議・コメント</b><span class="muted" style="white-space:pre-wrap;color:#111111">${esc(p.comment)}</span><span class="lbl">運営が確認して、公式LINEで連絡します</span></div>` : ''}
     ${p.status !== '振込済み' ? `<div class="card" style="gap:8px"><b style="font-size:13px">金額や明細が違うとき</b><textarea id="pay-c" rows="3" placeholder="例：11/3のDYMが入っていません"></textarea><button class="ghost" onclick="sendPayComment('${p.id}', this)">異議・コメントを送る</button></div>` : ''}
@@ -484,6 +487,66 @@ async function submitReport() {
   } catch (e) { b.disabled = false; b.textContent = 'この内容で報告する'; toast('送れませんでした：' + e.message); }
 }
 
+// ===== 振込先の登録 =====
+async function openBank() {
+  S.prev = S.view === 'bank' ? 'home' : S.view; S.view = 'bank'; S.bank = null; S.bankEdit = false;
+  loading('振込先の登録');
+  try { S.bank = (await api('bank')).bank; } catch (e) { return fail(e); }
+  S.bankEdit = !S.bank.registered; renderBank(); window.scrollTo(0, 0);
+}
+function renderBank() {
+  const b = S.bank || {};
+  const head = `<div class="top">${back}<div><h1>振込先の登録</h1><div class="lbl">報酬の振込に使います（他のパートナーには見えません）</div></div></div>`;
+  if (!S.bankEdit) {
+    const row = (l, v) => `<div class="row"><span class="lbl">${l}</span><span style="font-size:13px;text-align:right">${esc(v || '—')}</span></div>`;
+    $app.innerHTML = head + `<div class="body">
+      <div class="card"><b style="font-size:14px">登録済みの振込先</b>
+        ${row('銀行', b.bank)}${row('支店', b.branch)}${row('口座', (b.type || '普通') + ' ' + (b.acctMasked || ''))}${row('口座名義', b.holder)}
+      </div>
+      <button class="ghost" onclick="S.bankEdit=true;renderBank()">振込先を変更する</button>
+      <span class="muted" style="font-size:11px;text-align:center">変更すると、次の振込から新しい口座に振り込みます</span>
+    </div>` + nav();
+    return;
+  }
+  const v = k => esc(b[k] || '');
+  const opt = (val, cur) => `<option ${val === cur ? 'selected' : ''}>${val}</option>`;
+  $app.innerHTML = head + `<div class="body" style="padding-bottom:110px">
+    <div class="card">
+      <b style="font-size:13px">あなたについて</b>
+      <label>フリガナ（必須）<input id="b-kana" value="${v('kana')}" placeholder="例：ヤマダ タロウ"></label>
+      <div class="grid2"><label>大学<input id="b-univ" value="${v('univ')}" placeholder="例：関西学院大学"></label>
+      <label>卒年<select id="b-grad"><option value="">選択</option>${['26卒','27卒','28卒','29卒','30卒'].map(x => opt(x, b.grad)).join('')}</select></label></div>
+      <label>電話番号<input id="b-phone" type="tel" value="${v('phone')}" placeholder="例：090-1234-5678"></label>
+      <label>メールアドレス<input id="b-email" type="email" value="${v('email')}"></label>
+      <label>紹介者（誰の紹介でcareerlinkに入ったか）<input id="b-ref" value="${v('referrer')}" placeholder="例：後藤 莞治（いなければ空欄）"></label>
+    </div>
+    <div class="card">
+      <b style="font-size:13px">振込先（必須）</b>
+      <label>銀行名<input id="b-bank" value="${v('bank')}" placeholder="例：三井住友銀行／ゆうちょ銀行"></label>
+      <label>支店名<input id="b-branch" value="${v('branch')}" placeholder="例：梅田支店（ゆうちょは漢数字の店名）"></label>
+      <div class="grid2"><label>口座種別<select id="b-type">${opt('普通', b.type || '普通')}${opt('当座', b.type)}</select></label>
+      <label>口座番号（7桁）<input id="b-acct" inputmode="numeric" maxlength="7" placeholder="${b.acctMasked ? '変更しないなら空欄' : '1234567'}"></label></div>
+      <label>口座名義（カナ）<input id="b-holder" value="${v('holder')}" placeholder="例：ヤマダ タロウ"></label>
+      <span class="lbl">ゆうちょ銀行は、通帳の「振込用の店名・口座番号（7桁）」を入れてください</span>
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input id="b-agree" type="checkbox" style="width:auto;margin-top:3px" ${b.agreed ? 'checked' : ''}>
+      <span>報酬は、careerlinkが作る支払通知書で精算することに同意します（<a href="#" onclick="go('rules');return false">ルールを見る</a>）</span></label>
+  </div>
+  <div class="foot"><div><button class="primary" id="b-go" onclick="saveBank()">この内容で登録する</button></div></div>`;
+}
+async function saveBank() {
+  const g = id => document.getElementById(id).value.trim();
+  const bank = { kana: g('b-kana'), univ: g('b-univ'), grad: g('b-grad'), phone: g('b-phone'), email: g('b-email'), referrer: g('b-ref'),
+    bank: g('b-bank'), branch: g('b-branch'), type: g('b-type'), acct: g('b-acct'), holder: g('b-holder'), agreed: document.getElementById('b-agree').checked };
+  const acct = bank.acct.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\s\-ー－]/g, '');
+  if (!bank.kana || !bank.bank || !bank.branch || !bank.holder) return toast('必須の項目を入れてください');
+  if (!(S.bank && S.bank.acctMasked && !acct) && !/^\d{7}$/.test(acct)) return toast('口座番号は7桁の数字で入れてください');
+  if (!bank.agreed) return toast('精算方法への同意にチェックしてください');
+  const btn = document.getElementById('b-go'); btn.disabled = true; btn.textContent = '登録中…';
+  try { S.bank = (await api('bankSave', { bank })).bank; S.bankEdit = false; S.home = null; S.pay = null; toast('振込先を登録しました'); renderBank(); }
+  catch (e) { btn.disabled = false; btn.textContent = 'この内容で登録する'; toast('登録できませんでした：' + e.message); }
+}
+
 function fail(e) {
   if (e.message === 'not_registered') {
     $app.innerHTML = `<div class="center"><b style="font-size:17px">パートナー登録がまだです</b>
@@ -503,6 +566,7 @@ liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
     if (v === 'cases' || v === 'results') S.view = v;
     if (v === 'pay') { S.view = 'results'; S.rtab = 'pay'; }
     if (v === 'rules') S.view = 'rules';
+    if (v === 'bank') return openBank();
     if (p.get('pay')) return openPay(p.get('pay'));
     render();
   })
