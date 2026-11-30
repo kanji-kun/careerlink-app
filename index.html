@@ -95,6 +95,8 @@ const toast = t => { const el = document.getElementById('toast'); el.textContent
 const back = '<button class="back" aria-label="戻る" onclick="go(S.prev||\'home\')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>';
 
 async function api(action, extra) {
+  const tk = liff.getDecodedIDToken && liff.getDecodedIDToken();
+  if (tk && tk.exp * 1000 < Date.now() + 60e3 && !liff.isInClient()) { liff.logout(); liff.login({ redirectUri: location.href }); throw new Error('ログインし直しています…'); }
   const res = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, idToken: liff.getIDToken() }, extra || {})) });
   const j = await res.json();
   if (!j.ok) throw Object.assign(new Error(j.error), j);
