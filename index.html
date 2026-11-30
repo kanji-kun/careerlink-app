@@ -398,7 +398,7 @@ async function sendPayComment(id, btn) {
 // ===== ルール =====
 function renderRules() {
   const sec = (t, body) => `<div class="card" style="gap:8px"><b style="font-size:15px">${t}</b>${body}</div>`;
-  const tr = rows => `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">${rows.map((r, i) => `<tr>${r.map(c => `<${i ? 'td' : 'th'} style="text-align:left;padding:8px;border-bottom:1px solid #E2E4E0;vertical-align:top;${i ? '' : 'color:#555555;font-weight:500;font-size:12px'}">${c}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table></div>`;
+  const tr = rows => `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">${rows.map((r, i) => `<tr>${r.map((c, j) => `<${i ? 'td' : 'th'} style="text-align:left;padding:8px;border-bottom:1px solid #E2E4E0;vertical-align:top;${j ? '' : 'white-space:nowrap;'}${i ? '' : 'color:#555555;font-weight:500;font-size:12px'}">${c}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table></div>`;
   const li = a => `<div style="display:flex;flex-direction:column;gap:6px">${a.map(x => `<div style="display:flex;gap:8px;font-size:13px;line-height:1.6"><span style="color:#0B6E4F">●</span><span>${x}</span></div>`).join('')}</div>`;
   $app.innerHTML = `<div class="top">${back}<h1>報酬・ランクのルール</h1></div>
   <div class="body">
