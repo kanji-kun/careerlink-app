@@ -25,7 +25,7 @@ button{font:inherit;cursor:pointer}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .chip{font-size:12px;padding:4px 8px;border-radius:6px;font-weight:700;white-space:nowrap}
-.c-ok{background:#E3F1EA;color:#0B6E4F}.c-wait{background:#EEF0F4;color:#33415C}.c-ng{background:#F7E8E1;color:#8A3B12}
+.c-ok{background:#E3F1EA;color:#0B6E4F}.c-unpaid{background:#FFF4E5;color:#7A4A00}.c-wait{background:#EEF0F4;color:#33415C}.c-ng{background:#F7E8E1;color:#8A3B12}
 .primary{border:none;background:#0B6E4F;color:#FFFFFF;border-radius:14px;padding:16px;font-size:16px;font-weight:700;min-height:52px;width:100%}
 .primary.sm{font-size:13px;padding:10px;min-height:44px;border-radius:10px}
 .ghost{border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:10px;padding:10px;font-size:13px;min-height:44px;width:100%}
@@ -134,7 +134,7 @@ async function renderHome() {
         <div><div class="lbl">売上</div><div class="big">${s.sales.toLocaleString()}<small>円</small></div></div>
         <div><div class="lbl">報酬額（目安）</div><div class="big green">${s.reward.toLocaleString()}<small>円</small></div></div>
       </div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span><span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span>${s.unpaid ? `<span class="chip c-unpaid">未着金 ${s.unpaid}</span>` : ''}<span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
     ${rankCard(h.rank)}
     ${h.payPending ? `<a href="#" onclick="S.rtab='pay';go('results');return false" class="alert"><div><b>支払通知の確認待ちが${h.payPending}件あります</b>金額と明細を見て、問題なければ「内容を確認しました」を押してください</div><b>確認する</b></a>` : ''}
@@ -290,7 +290,7 @@ async function renderResults() {
   const R = S.results;
   if (!R.length) { $app.innerHTML = `<div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}</div><div class="center"><span class="muted">まだ送客の記録がありません</span></div>` + nav(); return; }
   const m = R[S.month] || R[0], s = m.summary;
-  const cls = { '確定': 'c-ok', '確認中': 'c-wait', '否認': 'c-ng' };
+  const cls = { '確定': 'c-ok', '未着金': 'c-unpaid', '確認中': 'c-wait', '否認': 'c-ng' };
   $app.innerHTML = `
   <div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}
     <div class="tabs">${R.map((x, i) => `<button class="tab ${i === S.month ? 'on' : ''}" onclick="S.month=${i};renderResults()">${Number(x.month.slice(5))}月</button>`).join('')}</div></div>
@@ -300,6 +300,7 @@ async function renderResults() {
       <div><div class="lbl">あなたの報酬額（目安）</div><div class="big green">${s.reward.toLocaleString()}<small>円</small></div></div></div>
       <div class="muted" style="background:#EEF0F4;border-radius:8px;padding:10px;color:#33415C">${esc(m.payout)}${/支払通知を確認/.test(m.payout) ? ' <a href="#" onclick="S.rtab=\'pay\';renderResults();return false" style="font-weight:700">支払通知を見る ›</a>' : ''}</div>
       <span class="lbl">報酬額はあなたのランクの報酬率で計算した目安です。確定額は支払通知でお知らせします。</span>
+      ${s.unpaid ? `<span class="lbl" style="color:#7A4A00">「未着金」は、成果は出ていて、案件元からcareerlinkへの入金を待っている状態です（${s.unpaid}件）。入金されると「確定」になります。</span>` : ''}
     </div>
     <b style="font-size:13px">送客の明細（${m.rows.length}件）</b>
     ${m.rows.map(r => `<div class="card" style="gap:6px;padding:12px 14px">
@@ -411,7 +412,7 @@ function renderRules() {
       li(['累計件数に数えるのは、<b>単価7,000円以上で成果確定</b>になった送客です（否認や確認中は数えません）', 'シルバーは、3か月以上たって直近3か月の平均が月3件を下回るとブロンズに戻ります。ゴールドは下がりません', 'いまのランクと「次のランクまであと何件か」は、ホームで見られます']))}
     ${sec('単価が低い案件の報酬', tr([['案件の単価', '報酬'], ['7,000円以上', 'ランクの報酬率'], ['5,000〜6,999円', '60%'], ['5,000円未満', '70%']]) + li(['careerlinkの自社イベントは、単価の100%が報酬です']))}
     ${sec('紹介報酬（友達をパートナーに誘ったとき）', li(['あなたの紹介で<b>12/1以降に登録した</b>パートナーが成果を出すと、<b>登録から3か月間</b>、その人の売上の<b>10%</b>があなたの報酬になります', 'ゴールドの人が紹介した場合は、期間が<b>6か月間</b>になります', '紹介された人の報酬は減りません（careerlinkの取り分から出します）']))}
-    ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認し、careerlinkに入金されると「確定」、参加が確認できないと「否認」になります', '<b>③支払通知</b>：その月の送客がすべて確定・否認になったら、すぐに支払通知が届きます（LINEでお知らせします。多くは月末〜翌月10日ごろ）', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：確認が済んだものから順次、登録した口座へ振り込みます。早く確認するほど早く届きます']))}
+    ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「未着金」（成果は出ていて、入金待ち）、案件元からcareerlinkに入金されると「確定」になります。参加が確認できないと「否認」です', '<b>③支払通知</b>：その月の送客がすべて確定・否認になったら、すぐに支払通知が届きます（LINEでお知らせします。多くは月末〜翌月10日ごろ）', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：確認が済んだものから順次、登録した口座へ振り込みます。早く確認するほど早く届きます']))}
     ${sec('参加したのに否認になったとき', li(['成果タブの否認になった送客から「参加していた → 証拠を送る」を押して、友達にもらった参加の証拠（スクリーンショット）を送ってください', 'careerlinkから案件元に確認します']))}
     </div>
     <span class="lbl" style="text-align:center">ルールは変わることがあります。変わるときは公式LINEでお知らせします。</span>
