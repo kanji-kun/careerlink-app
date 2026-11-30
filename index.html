@@ -118,6 +118,7 @@ async function renderHome() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span><span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
+    ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
     ${s.pendingConfirm ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>申し込み完了の報告待ちが${s.pendingConfirm}件あります</b>友達が申し込んだか確認して、どちらかを押してください</div><b>確認する</b></a>` : ''}
     ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
     <div style="display:flex;flex-direction:column;gap:6px">
@@ -281,13 +282,22 @@ async function renderResults() {
     ${m.rows.map(r => `<div class="card" style="gap:6px;padding:12px 14px">
       <div class="row" style="align-items:center"><b style="font-size:14px">${esc(r.student)}さん</b><span class="chip ${cls[r.label]}">${r.label}</span></div>
       <span class="muted">${fmtDate(r.date)} ${esc(r.company)}・${yen(r.price)}</span>
-      ${r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたか確認して、どちらかを押してください（押すまで案件元に報告されません）</span><div class="grid2"><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
+      ${r.needsBooking ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">エージェントの面談の予約日時が入っていません。友達に予約した日時を確認して入れてください（入れるまで案件元に報告されません）</span><div class="grid2"><label>日付<input type="date" id="bd-${r.id}"></label><label>開始時間<select id="bt-${r.id}"><option value="">選ぶ</option>${timeOpts()}</select></label></div><div class="grid2"><button class="primary sm" onclick="confirmBooking('${r.id}', this)">予約日時を入れて完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
+        : r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたか確認して、どちらかを押してください（押すまで案件元に報告されません）</span><div class="grid2"><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
         : r.canCancel ? `<a href="#" class="cancel" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this);return false">間違えた場合は取り消す</a>` : ''}
       ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
     </div>`).join('')}
   </div>` + nav();
 }
 
+function timeOpts() { const o = []; for (let h = 8; h <= 22; h++) for (const m of ['00', '15', '30', '45']) { if (h === 22 && m !== '00') break; const t = ('0' + h).slice(-2) + ':' + m; o.push(`<option>${t}</option>`); } return o.join(''); }
+async function confirmBooking(id, btn) {
+  const d = document.getElementById('bd-' + id).value, t = document.getElementById('bt-' + id).value;
+  if (!d || !t) return toast('日付と開始時間を選んでください');
+  btn.disabled = true; btn.textContent = '送信中…';
+  try { await api('confirm', { id, at: d + 'T' + t }); toast('予約日時を登録しました'); S.results = null; S.home = null; renderResults(); }
+  catch (e) { btn.disabled = false; btn.textContent = '予約日時を入れて完了'; toast('送れませんでした：' + e.message); }
+}
 async function confirmApply(id, btn) {
   btn.disabled = true; btn.textContent = '送信中…';
   try { await api('confirm', { id }); toast('申し込み完了を報告しました'); S.results = null; S.home = null; renderResults(); }
@@ -325,7 +335,8 @@ function renderReport() {
       <label>氏名（フルネーム）<input id="r-name" placeholder="例：山田 太郎"></label>
       <label>大学<input id="r-univ" placeholder="例：関西学院大学"></label>
       <label>卒年<select id="r-year"><option value="28">28卒</option><option value="27">27卒</option><option value="29">29卒</option><option value="30">30卒</option></select></label>
-      <div class="grid2"><label>申込日<input type="date" id="r-apply"></label><label>参加日<input type="date" id="r-join"></label></div>
+      <div class="grid2"><label>申込日<input type="date" id="r-apply"></label><label>参加日（面談日）<input type="date" id="r-join"></label></div>
+      <label>開始時間（エージェントは予約時間）<select id="r-time"><option value="">あとで入れる／なし</option>${timeOpts()}</select></label>
     </div>
   </div>
   <div class="foot"><div><button class="primary" id="r-go" onclick="submitReport()">この内容で報告する</button></div></div>`;
@@ -333,7 +344,7 @@ function renderReport() {
 }
 async function submitReport() {
   const r = S.report;
-  const st = { name: document.getElementById('r-name').value.trim(), univ: document.getElementById('r-univ').value.trim(), year: document.getElementById('r-year').value, applyDate: document.getElementById('r-apply').value, joinDate: document.getElementById('r-join').value };
+  const st = { name: document.getElementById('r-name').value.trim(), univ: document.getElementById('r-univ').value.trim(), year: document.getElementById('r-year').value, applyDate: document.getElementById('r-apply').value, joinDate: document.getElementById('r-join').value, joinTime: document.getElementById('r-time').value };
   if (!r.caseId) return toast('案件を選んでください');
   if (!st.name || !st.univ) return toast('氏名と大学を入れてください');
   const b = document.getElementById('r-go'); b.disabled = true; b.textContent = '送信中…';
