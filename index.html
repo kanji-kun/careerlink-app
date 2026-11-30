@@ -474,6 +474,8 @@ liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
     const v = p.get('v');
     if (v === 'report') return startReport();
     if (v === 'cases' || v === 'results') S.view = v;
+    if (v === 'pay') { S.view = 'results'; S.rtab = 'pay'; }
+    if (p.get('pay')) return openPay(p.get('pay'));
     render();
   })
   .catch(e => fail(e));
