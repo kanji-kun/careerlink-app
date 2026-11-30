@@ -58,6 +58,23 @@ nav button.on{color:#0B6E4F;font-weight:700}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111111;color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 .sel{border:2px solid #0B6E4F !important;background:#E3F1EA !important}
+.cgrid{display:flex;flex-direction:column;gap:12px}
+@media (min-width:900px){
+  body{padding-left:220px}
+  #app{max-width:900px;padding:0 24px}
+  .top{margin:0 -24px;padding:20px 24px}
+  .body{padding:20px 0 40px}
+  .cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+  nav{top:0;bottom:0;right:auto;width:220px;border-top:none;border-right:1px solid #E2E4E0;padding:24px 12px}
+  nav div{max-width:none;display:flex;flex-direction:column;gap:4px}
+  nav div::before{content:'careerlink';font-size:18px;font-weight:700;color:#0B6E4F;padding:0 16px 20px}
+  nav button{text-align:left;padding:12px 16px;font-size:15px;border-radius:10px}
+  nav button:hover{background:#F4F5F3}
+  nav button.on{background:#E3F1EA}
+  .foot{left:220px}
+  .foot div{max-width:852px;flex-direction:row}
+  .toast{bottom:40px;margin-left:110px}
+}
 .pick{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid #CFD3CC;background:#FFFFFF;border-radius:12px;padding:12px;text-align:left;color:#111111;min-height:56px}
 </style>
 </head>
@@ -68,7 +85,6 @@ nav button.on{color:#0B6E4F;font-weight:700}
 // ===== 設定 =====
 const LIFF_ID = '2012827828-CtUZs27w';
 const API_URL = 'https://script.google.com/macros/s/AKfycbw3X7rfNqiJljCSKInTEVFrCKwcJeDHzZBfgQS7_PTmTxkS1-AORP85-CYLztbeoyQu/exec';
-const NOTION_URL = 'https://app.notion.com/p/2fd68782c74c8058bb04d479b2bade96'; // CareerLink_Partner（パソコン用）
 
 // ===== 状態 =====
 const S = { view: 'home', home: null, cases: null, results: null, tab: 'all', year: 'all', q: '', month: 0, share: null, report: null };
@@ -130,7 +146,6 @@ async function renderHome() {
       <div class="row"><b style="font-size:14px">おすすめ案件</b><a href="#" onclick="go('cases');return false" style="font-size:12px;font-weight:500">すべて見る</a></div>
       ${h.cases.map(c => `<a href="#" onclick="openShare('${c.id}');return false" class="row" style="color:#111111"><span style="font-size:13px">${esc(c.name)}</span><b style="font-size:13px;white-space:nowrap">${yen(c.price)}</b></a>`).join('')}
     </div>
-    <a href="${NOTION_URL}" target="_blank" style="font-size:12px;text-align:center;padding:6px">パソコンで見る（Notion）</a>
   </div>` + nav();
 }
 
@@ -185,13 +200,13 @@ function casesList(list) {
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
     </div>`;
-  if (S.year !== 'all') return `<span class="muted">${list.length}件・単価の高い順</span>` + list.map(card).join('');
+  if (S.year !== 'all') return `<span class="muted">${list.length}件・単価の高い順</span><div class="cgrid">` + list.map(card).join('') + '</div>';
   // 全卒年のときは卒年ごとに分けて表示（卒年の早い順、指定なしは最後）
   const groups = {};
   list.forEach(c => { const ys = yearsOf(c); const k = ys.length ? ys.join(',') : '~'; (groups[k] = groups[k] || { ys, items: [] }).items.push(c); });
   const keys = Object.keys(groups).sort((a, b) => a === '~' ? 1 : b === '~' ? -1 : (groups[a].ys[0] - groups[b].ys[0]) || (groups[a].ys.length - groups[b].ys.length));
   return `<span class="muted">${list.length}件・卒年ごと／単価の高い順</span>` + keys.map(k =>
-    `<h2 class="ygroup">${yearLabel(groups[k].ys)}<small>${groups[k].items.length}件</small></h2>` + groups[k].items.map(card).join('')).join('');
+    `<h2 class="ygroup">${yearLabel(groups[k].ys)}<small>${groups[k].items.length}件</small></h2><div class="cgrid">` + groups[k].items.map(card).join('') + '</div>').join('');
 }
 // 案件の条件の要約（カード用）：「対象」の行・ブロックから最初の数項目、NG条件があるか
 function condOf(c) {
@@ -248,7 +263,9 @@ function renderShare() {
     <div class="note-ok"><b>このリンクはあなた専用です</b>友達がこのリンクから名前を入れると、あなたの送客として自動で記録されます。主催者の申込URLを直接送ると記録されないので、必ずこのリンクを送ってください。</div>
     ${c.note ? `<div class="card" style="gap:4px"><b style="font-size:13px">送る前に確認（条件など）</b><span class="muted" style="white-space:pre-wrap">${esc(c.note)}</span></div>` : ''}`;
   $app.innerHTML = `<div class="top">${back}<h1>友達に送る</h1></div><div class="body" style="padding-bottom:160px">${inner}</div>
-  ${sh.message ? `<div class="foot"><div><button class="primary" onclick="shareNow()">LINEの友達を選んで送る</button><button class="ghost" onclick="copy(S.share.message)">文面をコピー（グループやインスタに貼る）</button></div></div>` : ''}`;
+  ${sh.message ? (liff.isInClient()
+    ? `<div class="foot"><div><button class="primary" onclick="shareNow()">LINEの友達を選んで送る</button><button class="ghost" onclick="copy(S.share.message)">文面をコピー（グループやインスタに貼る）</button></div></div>`
+    : `<div class="foot"><div><button class="primary" onclick="copy(S.share.message)">文面をコピー（LINEやインスタに貼る）</button><button class="ghost" onclick="shareNow()">LINEの友達を選んで送る</button></div></div>`) : ''}`;
 }
 async function shareNow() {
   const text = S.share.message;
