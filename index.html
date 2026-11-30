@@ -87,7 +87,7 @@ const LIFF_ID = '2012827828-CtUZs27w';
 const API_URL = 'https://script.google.com/macros/s/AKfycbw3X7rfNqiJljCSKInTEVFrCKwcJeDHzZBfgQS7_PTmTxkS1-AORP85-CYLztbeoyQu/exec';
 
 // ===== 状態 =====
-const S = { view: 'home', home: null, cases: null, results: null, tab: 'all', year: 'all', q: '', month: 0, share: null, report: null };
+const S = { view: 'home', home: null, cases: null, results: null, pays: null, pay: null, rtab: 'res', tab: 'all', year: 'all', q: '', month: 0, share: null, report: null };
 const $app = document.getElementById('app');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const yen = n => (n == null || n === '' ? '単価未定' : Number(n).toLocaleString('ja-JP') + '円');
@@ -116,6 +116,7 @@ function render() {
   if (v === 'share') return renderShare();
   if (v === 'results') return renderResults();
   if (v === 'report') return renderReport();
+  if (v === 'payment') return renderPayment();
 }
 function loading(title) { $app.innerHTML = `<div class="top"><h1>${title}</h1></div><div class="center"><span class="muted">読み込み中…</span></div>` + nav(); }
 
@@ -134,6 +135,8 @@ async function renderHome() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span><span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
+    ${rankCard(h.rank)}
+    ${h.payPending ? `<a href="#" onclick="S.rtab='pay';go('results');return false" class="alert"><div><b>支払通知の確認待ちが${h.payPending}件あります</b>金額と明細を見て、問題なければ「内容を確認しました」を押してください</div><b>確認する</b></a>` : ''}
     ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
     ${s.pendingConfirm ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>申し込み完了の報告待ちが${s.pendingConfirm}件あります</b>友達が申し込んだか確認して、どちらかを押してください</div><b>確認する</b></a>` : ''}
     ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
@@ -280,19 +283,20 @@ async function shareNow() {
 }
 
 async function renderResults() {
+  if (S.rtab === 'pay') return renderPayments();
   if (!S.results) { loading('成果・報酬'); try { const r = await api('results'); S.results = r.results; S.appealForm = r.appealForm; } catch (e) { return fail(e); } }
   const R = S.results;
-  if (!R.length) { $app.innerHTML = `<div class="top"><h1>成果・報酬</h1></div><div class="center"><span class="muted">まだ送客の記録がありません</span></div>` + nav(); return; }
+  if (!R.length) { $app.innerHTML = `<div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}</div><div class="center"><span class="muted">まだ送客の記録がありません</span></div>` + nav(); return; }
   const m = R[S.month] || R[0], s = m.summary;
   const cls = { '確定': 'c-ok', '確認中': 'c-wait', '否認': 'c-ng' };
   $app.innerHTML = `
-  <div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>
+  <div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}
     <div class="tabs">${R.map((x, i) => `<button class="tab ${i === S.month ? 'on' : ''}" onclick="S.month=${i};renderResults()">${Number(x.month.slice(5))}月</button>`).join('')}</div></div>
   <div class="body">
     <div class="card">
       <div class="grid2"><div><div class="lbl">売上（案件の単価の合計）</div><div class="big">${s.sales.toLocaleString()}<small>円</small></div></div>
       <div><div class="lbl">あなたの報酬額（目安）</div><div class="big green">${s.reward.toLocaleString()}<small>円</small></div></div></div>
-      <div class="muted" style="background:#EEF0F4;border-radius:8px;padding:10px;color:#33415C">${esc(m.payout)}</div>
+      <div class="muted" style="background:#EEF0F4;border-radius:8px;padding:10px;color:#33415C">${esc(m.payout)}${/支払通知を確認/.test(m.payout) ? ' <a href="#" onclick="S.rtab=\'pay\';renderResults();return false" style="font-weight:700">支払通知を見る ›</a>' : ''}</div>
       <span class="lbl">報酬額はあなたのランクの報酬率で計算した目安です。確定額は支払通知でお知らせします。</span>
     </div>
     <b style="font-size:13px">送客の明細（${m.rows.length}件）</b>
@@ -305,6 +309,87 @@ async function renderResults() {
       ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
     </div>`).join('')}
   </div>` + nav();
+}
+
+// ===== ランク・支払通知 =====
+const RANK_JA = { Bronze: 'ブロンズ', Silver: 'シルバー', Gold: 'ゴールド' };
+const pct = r => Math.round((r || 0) * 100) + '%';
+function rankCard(k) {
+  if (!k) return '';
+  const nx = k.next;
+  const prog = nx ? Math.min(100, Math.round(k.total / nx.need * 100)) : 100;
+  return `<div class="card">
+    <div class="row"><b style="font-size:14px">あなたのランク</b><span class="chip c-ok">${RANK_JA[k.rank] || k.rank}・報酬率 ${pct(k.rate)}</span></div>
+    <div class="row"><span class="lbl">累計の送客（成果確定・7,000円以上）</span><b>${k.total}件</b></div>
+    <div class="bar"><i style="width:${prog}%"></i></div>
+    <span class="muted">${nx ? `${RANK_JA[nx.rank]}まであと<b style="color:#0B6E4F">${nx.left}件</b>（累計${nx.need}件で、達成した月の翌月から報酬率アップ）` : '最上位のランクです。売上条件なし・降格なしで報酬率が続きます'}</span>
+  </div>`;
+}
+function rtabs() {
+  return `<div class="grid2">${[['res', '送客の成果'], ['pay', '支払通知']].map(([k, l]) => `<button class="tab ${S.rtab === k ? 'on' : ''}" style="border-radius:10px" onclick="S.rtab='${k}';renderResults()">${l}</button>`).join('')}</div>`;
+}
+const PAY_CLS = { '確認待ち': 'c-wait', '確認済み': 'c-ok', '振込済み': 'c-ok', '要確認': 'c-ng' };
+function payLabel(p) { return p.status === '振込済み' ? '振込済み' : p.checked ? '確認済み' : p.status === '確認済み' ? '確認済み' : p.status === '要確認' ? '要確認' : '確認待ち'; }
+const ymJa = m => m ? m.slice(0, 4) + '年' + Number(m.slice(5, 7)) + '月分' : '';
+async function renderPayments() {
+  if (!S.pays) { loading('成果・報酬'); try { const r = await api('payments'); S.pays = r.payments; S.rank = r.rank; } catch (e) { return fail(e); } }
+  const P = S.pays;
+  $app.innerHTML = `<div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}</div>
+  <div class="body">
+    ${rankCard(S.rank)}
+    <span class="muted">その月の送客がすべて確定・否認になると、支払通知が届きます。内容を確認して、問題なければ「内容を確認しました」を押してください。確認期限までに連絡がない場合も、確認済みとして振り込みます。</span>
+    ${P.length ? `<div class="cgrid">${P.map(p => `<a href="#" onclick="openPay('${p.id}');return false" class="card" style="color:#111111;gap:8px">
+      <div class="row" style="align-items:center"><b style="font-size:15px">${ymJa(p.month)}</b><span class="chip ${PAY_CLS[payLabel(p)]}">${payLabel(p)}</span></div>
+      <div class="row"><span class="lbl">お支払い額</span><span class="big green">${p.amount.toLocaleString()}<small>円</small></span></div>
+      <span class="muted">確定${p.count}件・振込予定 ${p.payDate ? fmtDate(p.payDate) : '未定'}${!p.checked && p.status !== '振込済み' ? `・確認期限 ${fmtDate(p.deadline)}` : ''}</span>
+      <span style="font-size:12px;color:#0B6E4F;font-weight:700;align-self:flex-end">明細を見る ›</span>
+    </a>`).join('')}</div>` : '<div class="center"><span class="muted">まだ支払通知はありません</span></div>'}
+  </div>` + nav();
+}
+async function openPay(id) {
+  S.pay = { id, loading: true }; S.prev = 'results'; S.view = 'payment'; render(); window.scrollTo(0, 0);
+  try { S.pay = await api('payment', { id }); } catch (e) { S.pay = { id, error: e.message }; }
+  if (S.view === 'payment') render();
+}
+function renderPayment() {
+  const d = S.pay;
+  const head = `<div class="top"><button class="back" aria-label="戻る" onclick="S.rtab='pay';go('results')"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><h1>支払通知</h1></div>`;
+  if (d.loading) { $app.innerHTML = head + '<div class="center"><span class="muted">読み込み中…</span></div>' + nav(); return; }
+  if (d.error) { $app.innerHTML = head + `<div class="center"><b>読み込めませんでした</b><span class="muted">${esc(d.error)}</span></div>` + nav(); return; }
+  const p = d.pay, lab = payLabel(p), open = !p.checked && p.status !== '振込済み' && p.status !== '確認済み';
+  const noBank = d.blocks.some(b => /振込先：未登録/.test(b.text || ''));
+  const blocks = d.blocks.filter(b => !/^内容に問題がなければ/.test(b.text || '')).map(b => {
+    if (b.type === 'h') return `<b style="font-size:14px;margin-top:4px">${esc(b.text)}</b>`;
+    if (b.type === 'note') return `<div class="note-ok">${esc(b.text)}</div>`;
+    if (b.type === 'table') return `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">${b.rows.map((r, i) => `<tr>${r.map(c => `<${i ? 'td' : 'th'} style="text-align:left;padding:6px 8px;border-bottom:1px solid #E2E4E0;white-space:nowrap;${i ? '' : 'color:#555555;font-weight:500'}">${esc(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table></div>`;
+    return `<span class="muted" style="color:#111111">${esc(b.text)}</span>`;
+  }).join('');
+  $app.innerHTML = head + `<div class="body" style="padding-bottom:${open ? 150 : 40}px">
+    <div class="card">
+      <div class="row" style="align-items:center"><b style="font-size:16px">${ymJa(p.month)}</b><span class="chip ${PAY_CLS[lab]}">${lab}</span></div>
+      <div class="grid2"><div><div class="lbl">お支払い額</div><div class="big green">${p.amount.toLocaleString()}<small>円</small></div></div>
+      <div><div class="lbl">振込予定日</div><div class="big" style="font-size:18px">${p.payDate ? fmtDate(p.payDate) : '未定'}</div></div></div>
+      <span class="muted">${RANK_JA[p.rank] || p.rank}・報酬率${pct(p.rate)}／確定${p.count}件・売上${p.sales.toLocaleString()}円${p.bonus ? `／ボーナス${p.bonus.toLocaleString()}円` : ''}</span>
+      ${open ? `<span class="lbl">確認期限：${fmtDate(p.deadline)}（期限までに連絡がない場合は確認済みとして扱います）</span>` : ''}
+    </div>
+    ${noBank ? `<div class="alert"><div><b>振込先がまだ登録されていません</b>振込先が登録されるまで振り込めません。パートナー登録フォームから振込先を登録してください（分からないときは公式LINEで質問してください）</div></div>` : ''}
+    <div class="card" style="gap:8px">${blocks}</div>
+    ${p.comment ? `<div class="card" style="gap:6px"><b style="font-size:13px">送った異議・コメント</b><span class="muted" style="white-space:pre-wrap;color:#111111">${esc(p.comment)}</span><span class="lbl">運営が確認して、公式LINEで連絡します</span></div>` : ''}
+    ${p.status !== '振込済み' ? `<div class="card" style="gap:8px"><b style="font-size:13px">金額や明細が違うとき</b><textarea id="pay-c" rows="3" placeholder="例：11/3のDYMが入っていません"></textarea><button class="ghost" onclick="sendPayComment('${p.id}', this)">異議・コメントを送る</button></div>` : ''}
+  </div>
+  ${open ? `<div class="foot"><div><button class="primary" onclick="confirmPay('${p.id}', this)">内容を確認しました</button></div></div>` : nav()}`;
+}
+async function confirmPay(id, btn) {
+  btn.disabled = true; btn.textContent = '送信中…';
+  try { await api('payConfirm', { id }); toast('確認しました。振込予定日に振り込みます'); S.pays = null; S.home = null; S.pay.pay.checked = true; renderPayment(); }
+  catch (e) { btn.disabled = false; btn.textContent = '内容を確認しました'; toast('送れませんでした：' + e.message); }
+}
+async function sendPayComment(id, btn) {
+  const t = document.getElementById('pay-c').value.trim();
+  if (!t) return toast('内容を書いてください');
+  btn.disabled = true; btn.textContent = '送信中…';
+  try { await api('payComment', { id, text: t }); toast('送りました。運営が確認して連絡します'); S.pays = null; S.home = null; openPay(id); }
+  catch (e) { btn.disabled = false; btn.textContent = '異議・コメントを送る'; toast('送れませんでした：' + e.message); }
 }
 
 function timeOpts() { const o = []; for (let h = 8; h <= 22; h++) for (const m of ['00', '15', '30', '45']) { if (h === 22 && m !== '00') break; const t = ('0' + h).slice(-2) + ':' + m; o.push(`<option>${t}</option>`); } return o.join(''); }
