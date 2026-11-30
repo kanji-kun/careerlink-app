@@ -340,11 +340,11 @@ async function renderPayments() {
   $app.innerHTML = `<div class="top" style="flex-direction:column;align-items:stretch;gap:10px"><h1>成果・報酬</h1>${rtabs()}</div>
   <div class="body">
     ${rankCard(S.rank)}
-    <span class="muted">その月の送客がすべて確定・否認になると、支払通知が届きます。内容を確認して、問題なければ「内容を確認しました」を押してください。確認期限までに連絡がない場合も、確認済みとして振り込みます。</span>
+    <span class="muted">その月の送客がすべて確定・否認になると、支払通知が届きます。内容を確認して「内容を確認しました」を押すと、順次振り込みます。確認期限までに連絡がない場合も、確認済みとして振り込みます。</span>
     ${P.length ? `<div class="cgrid">${P.map(p => `<a href="#" onclick="openPay('${p.id}');return false" class="card" style="color:#111111;gap:8px">
       <div class="row" style="align-items:center"><b style="font-size:15px">${ymJa(p.month)}</b><span class="chip ${PAY_CLS[payLabel(p)]}">${payLabel(p)}</span></div>
       <div class="row"><span class="lbl">お支払い額</span><span class="big green">${p.amount.toLocaleString()}<small>円</small></span></div>
-      <span class="muted">確定${p.count}件・振込予定 ${p.payDate ? fmtDate(p.payDate) : '未定'}${!p.checked && p.status !== '振込済み' ? `・確認期限 ${fmtDate(p.deadline)}` : ''}</span>
+      <span class="muted">確定${p.count}件${!p.checked && p.status !== '振込済み' ? `・確認期限 ${fmtDate(p.deadline)}` : ''}</span>
       <span style="font-size:12px;color:#0B6E4F;font-weight:700;align-self:flex-end">明細を見る ›</span>
     </a>`).join('')}</div>` : '<div class="center"><span class="muted">まだ支払通知はありません</span></div>'}
   </div>` + nav();
@@ -371,7 +371,7 @@ function renderPayment() {
     <div class="card">
       <div class="row" style="align-items:center"><b style="font-size:16px">${ymJa(p.month)}</b><span class="chip ${PAY_CLS[lab]}">${lab}</span></div>
       <div class="grid2"><div><div class="lbl">お支払い額</div><div class="big green">${p.amount.toLocaleString()}<small>円</small></div></div>
-      <div><div class="lbl">振込予定日</div><div class="big" style="font-size:18px">${p.payDate ? fmtDate(p.payDate) : '未定'}</div></div></div>
+      <div><div class="lbl">お振り込み</div><div style="font-size:13px;font-weight:700;line-height:1.5">${p.status === '振込済み' ? '振込済み' : '確認が済み次第、順次'}${p.payDate && p.status !== '振込済み' ? `<br><span class="lbl">遅くとも ${fmtDate(p.payDate)} ごろ</span>` : ''}</div></div></div>
       <span class="muted">${RANK_JA[p.rank] || p.rank}・報酬率${pct(p.rate)}／確定${p.count}件・売上${p.sales.toLocaleString()}円${p.bonus ? `／ボーナス${p.bonus.toLocaleString()}円` : ''}</span>
       ${open ? `<span class="lbl">確認期限：${fmtDate(p.deadline)}（期限までに連絡がない場合は確認済みとして扱います）</span>` : ''}
     </div>
@@ -384,7 +384,7 @@ function renderPayment() {
 }
 async function confirmPay(id, btn) {
   btn.disabled = true; btn.textContent = '送信中…';
-  try { await api('payConfirm', { id }); toast('確認しました。振込予定日に振り込みます'); S.pays = null; S.home = null; S.pay.pay.checked = true; renderPayment(); }
+  try { await api('payConfirm', { id }); toast('確認しました。順次振り込みます'); S.pays = null; S.home = null; S.pay.pay.checked = true; renderPayment(); }
   catch (e) { btn.disabled = false; btn.textContent = '内容を確認しました'; toast('送れませんでした：' + e.message); }
 }
 async function sendPayComment(id, btn) {
@@ -411,7 +411,7 @@ function renderRules() {
       li(['累計件数に数えるのは、<b>単価7,000円以上で成果確定</b>になった送客です（否認や確認中は数えません）', 'シルバーは、3か月以上たって直近3か月の平均が月3件を下回るとブロンズに戻ります。ゴールドは下がりません', 'いまのランクと「次のランクまであと何件か」は、ホームで見られます']))}
     ${sec('単価が低い案件の報酬', tr([['案件の単価', '報酬'], ['7,000円以上', 'ランクの報酬率'], ['5,000〜6,999円', '60%'], ['5,000円未満', '70%']]) + li(['careerlinkの自社イベントは、単価の100%が報酬です']))}
     ${sec('紹介報酬（友達をパートナーに誘ったとき）', li(['あなたの紹介で<b>12/1以降に登録した</b>パートナーが成果を出すと、<b>登録から3か月間</b>、その人の売上の<b>10%</b>があなたの報酬になります', 'ゴールドの人が紹介した場合は、期間が<b>6か月間</b>になります', '紹介された人の報酬は減りません（careerlinkの取り分から出します）']))}
-    ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「確定」、参加が確認できないと「否認」になります', '<b>③支払通知</b>：その月の送客がすべて確定・否認になると、支払通知が届きます（LINEでお知らせします）', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：確認期限のあとの10日に、登録した口座へ振り込みます']))}
+    ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認し、careerlinkに入金されると「確定」、参加が確認できないと「否認」になります', '<b>③支払通知</b>：その月の送客がすべて確定・否認になったら、すぐに支払通知が届きます（LINEでお知らせします。多くは月末〜翌月10日ごろ）', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：確認が済んだものから順次、登録した口座へ振り込みます。早く確認するほど早く届きます']))}
     ${sec('参加したのに否認になったとき', li(['成果タブの否認になった送客から「参加していた → 証拠を送る」を押して、友達にもらった参加の証拠（スクリーンショット）を送ってください', 'careerlinkから案件元に確認します']))}
     </div>
     <span class="lbl" style="text-align:center">ルールは変わることがあります。変わるときは公式LINEでお知らせします。</span>
