@@ -31,6 +31,11 @@ button{font:inherit;cursor:pointer}
 .ghost{border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:10px;padding:10px;font-size:13px;min-height:44px;width:100%}
 .alert{background:#FFF4E5;border:1px solid #F0C98A;border-radius:12px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#5C3A00;font-size:12px}
 .alert b{display:block;font-size:13px;color:#7A4A00}
+.urgent{background:#FDECEC;border:2px solid #D93025;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;color:#5F1A15;font-size:12px;line-height:1.6;animation:pulse 2s ease-in-out infinite}
+.urgent .ic{flex:none;width:32px;height:32px;border-radius:50%;background:#D93025;color:#FFFFFF;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.urgent b{display:block;font-size:14px;color:#B3261E}
+.urgent .go{flex:none;background:#D93025;color:#FFFFFF;font-size:13px;font-weight:700;padding:9px 12px;border-radius:999px;white-space:nowrap}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(217,48,37,.35)}50%{box-shadow:0 0 0 6px rgba(217,48,37,0)}}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
 .tab{white-space:nowrap;border:1px solid #CFD3CC;background:#FFFFFF;color:#111111;border-radius:999px;padding:7px 14px;font-size:13px;min-height:36px}
 .cond{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#F4F5F3;border-radius:8px;padding:8px 10px;font-size:12px;color:#111111;text-decoration:none;line-height:1.5}
@@ -50,7 +55,9 @@ label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#555555}
 .note-ok b{display:block;font-size:13px;color:#0B6E4F}
 nav{position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;border-top:1px solid #E2E4E0;padding:6px 0 calc(10px + env(safe-area-inset-bottom))}
 nav div{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-nav button{border:none;background:none;font-size:12px;color:#555555;padding:10px 0}
+nav button{border:none;background:none;font-size:11px;color:#555555;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on svg{stroke-width:2.2}
 nav button.on{color:#0B6E4F;font-weight:700}
 .foot{position:fixed;bottom:0;left:0;right:0;background:#FFFFFF;border-top:1px solid #E2E4E0;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
 .foot div{max-width:488px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
@@ -68,7 +75,8 @@ nav button.on{color:#0B6E4F;font-weight:700}
   nav{top:0;bottom:0;right:auto;width:220px;border-top:none;border-right:1px solid #E2E4E0;padding:24px 12px}
   nav div{max-width:none;display:flex;flex-direction:column;gap:4px}
   nav div::before{content:'careerlink';font-size:18px;font-weight:700;color:#0B6E4F;padding:0 16px 20px}
-  nav button{text-align:left;padding:12px 16px;font-size:15px;border-radius:10px}
+  nav button{flex-direction:row;justify-content:flex-start;gap:12px;text-align:left;padding:12px 16px;font-size:15px;border-radius:10px}
+  nav button svg{width:20px;height:20px}
   nav button:hover{background:#F4F5F3}
   nav button.on{background:#E3F1EA}
   .foot{left:220px}
@@ -104,7 +112,12 @@ async function api(action, extra) {
 }
 function go(v) { S.prev = S.view; S.view = v; render(); window.scrollTo(0, 0); }
 function nav() {
-  const b = (v, l) => `<button class="${S.view === v ? 'on' : ''}" onclick="go('${v}')">${l}</button>`;
+  const I = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
+    cases: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
+    results: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>'
+  };
+  const b = (v, l) => `<button class="${S.view === v ? 'on' : ''}" onclick="go('${v}')"><svg viewBox="0 0 24 24" aria-hidden="true">${I[v]}</svg>${l}</button>`;
   return `<nav><div>${b('home', 'ホーム')}${b('cases', '案件')}${b('results', '成果')}</div></nav>`;
 }
 function fmtDate(d) { if (!d) return ''; const x = new Date(d.length > 10 ? d : d + 'T00:00:00+09:00'); return (x.getMonth() + 1) + '/' + x.getDate() + '（' + '日月火水木金土'[x.getDay()] + '）'; }
@@ -130,6 +143,7 @@ async function renderHome() {
   $app.innerHTML = `
   <div class="top" style="justify-content:space-between"><div><div class="lbl">careerlink パートナー</div><h1 style="font-size:20px">${esc(h.me.name)} さん</h1></div></div>
   <div class="body">
+    ${h.bank === false ? `<a href="#" onclick="openBank();return false" class="urgent"><span class="ic">!</span><div style="flex:1"><b>振込先がまだ登録されていません</b>登録するまで報酬を振り込めません。1分で終わるので、今すぐ登録してください</div><span class="go">登録する</span></a>` : ''}
     <div class="card">
       <div class="row"><b style="font-size:14px">${s.month}月の成果</b><a href="#" onclick="go('results');return false" style="font-size:12px;font-weight:500">くわしく見る</a></div>
       <div class="grid3">
@@ -139,7 +153,6 @@ async function renderHome() {
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip c-ok">確定 ${s.fixed}</span>${s.unpaid ? `<span class="chip c-unpaid">未着金 ${s.unpaid}</span>` : ''}<span class="chip c-wait">確認中 ${s.pending}</span><span class="chip c-ng">否認 ${s.denied}</span></div>
     </div>
-    ${h.bank === false ? `<a href="#" onclick="openBank();return false" class="alert"><div><b>振込先がまだ登録されていません</b>報酬を受け取るために、はじめに1回だけ振込先を登録してください</div><b>登録する</b></a>` : ''}
     ${rankCard(h.rank)}
     ${h.payPending ? `<a href="#" onclick="S.rtab='pay';go('results');return false" class="alert"><div><b>支払通知の確認待ちが${h.payPending}件あります</b>金額と明細を見て、問題なければ「内容を確認しました」を押してください</div><b>確認する</b></a>` : ''}
     ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
@@ -381,7 +394,7 @@ function renderPayment() {
       <span class="muted">${RANK_JA[p.rank] || p.rank}・報酬率${pct(p.rate)}／確定${p.count}件・売上${p.sales.toLocaleString()}円${p.bonus ? `／ボーナス${p.bonus.toLocaleString()}円` : ''}</span>
       ${open ? `<span class="lbl">確認期限：${fmtDate(p.deadline)}（期限までに連絡がない場合は確認済みとして扱います）</span>` : ''}
     </div>
-    ${noBank ? `<div class="alert"><div><b>振込先がまだ登録されていません</b>振込先が登録されるまで振り込めません。下のボタンから登録してください</div><b><a href="#" onclick="openBank();return false">登録する</a></b></div>` : ''}
+    ${noBank ? `<a href="#" onclick="openBank();return false" class="urgent"><span class="ic">!</span><div style="flex:1"><b>振込先がまだ登録されていません</b>登録するまでこの報酬を振り込めません</div><span class="go">登録する</span></a>` : ''}
     <div class="card" style="gap:8px">${blocks}</div>
     ${p.comment ? `<div class="card" style="gap:6px"><b style="font-size:13px">送った異議・コメント</b><span class="muted" style="white-space:pre-wrap;color:#111111">${esc(p.comment)}</span><span class="lbl">運営が確認して、公式LINEで連絡します</span></div>` : ''}
     ${p.status !== '振込済み' ? `<div class="card" style="gap:8px"><b style="font-size:13px">金額や明細が違うとき</b><textarea id="pay-c" rows="3" placeholder="例：11/3のDYMが入っていません"></textarea><button class="ghost" onclick="sendPayComment('${p.id}', this)">異議・コメントを送る</button></div>` : ''}
