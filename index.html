@@ -161,7 +161,7 @@ async function renderHome() {
     <div style="display:flex;flex-direction:column;gap:6px">
       <button class="primary" onclick="go('cases')">案件を選んで友達に送る</button>
       <span class="muted" style="text-align:center;font-size:11px">友達がリンクから名前を入れると、自動で成果に記録されます</span>
-      <a href="#" onclick="startReport();return false" style="font-size:12px;text-align:center;padding:6px">リンクを使わずに申し込んだ場合はこちらから報告</a>
+      <a href="#" onclick="startReport();return false" style="font-size:12px;text-align:center;padding:6px">リンクを使わずに申し込んだ・登録し忘れた場合はこちらから報告</a>
       <a href="#" onclick="go('rules');return false" style="font-size:12px;text-align:center;padding:6px">報酬・ランク・支払いのルールを見る</a>
       <a href="#" onclick="openBank();return false" style="font-size:12px;text-align:center;padding:6px">${h.bank ? '振込先を確認・変更する' : '振込先を登録する'}</a>
     </div>
@@ -432,6 +432,7 @@ function renderRules() {
     ${sec('紹介報酬（友達をパートナーに誘ったとき）', tr([['期間', 'あなたの報酬'], ['紹介した人の登録から3か月', 'その人の売上の<b>10%</b>'], ['4か月目以降', 'その人が送客している限り<b>ずっと5%</b>']]) + li(['対象は、あなたの紹介で<b>12/1以降に登録した</b>パートナーです', 'ゴールドの人が紹介した場合は、10%の期間が<b>6か月</b>になります（その後はずっと5%）', '紹介された人の報酬は減りません（careerlinkの取り分から出します）', '紹介で登録した人は、<b>最初の1か月はシルバーと同じ65%</b>からスタートできます']))}
     ${sec('サークル・団体への還元', li(['送った友達がcareerlinkと連携しているサークルのメンバーなら、売上の<b>10%</b>をそのサークルの活動費として還元します', 'サークル経由で登録したパートナーの売上も、<b>3か月は10%・その後はずっと5%</b>をサークルに還元します（この場合、個人の紹介報酬は付きません）', '1件の送客でサークルに還元するのは最大10%です', '個人の紹介報酬とサークルへの還元が重なったときは、<b>紹介報酬を先に</b>払い、残りをサークルへ還元します（合計10%まで）']))}
     ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「未着金」（成果は出ていて、入金待ち）、案件元からcareerlinkに入金されると「確定」になります。参加が確認できないと「否認」です', '<b>③支払通知</b>：その月の送客がすべて確定・否認になったら、すぐに支払通知が届きます（LINEでお知らせします。多くは月末〜翌月10日ごろ）', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：確認が済んだものから順次、登録した口座へ振り込みます。早く確認するほど早く届きます']))}
+    ${sec('リンクで登録し忘れたとき', li(['友達がリンクを使わずに申し込んだ・面談が終わってから登録し忘れに気づいた場合は、ホームの「リンクを使わずに申し込んだ・登録し忘れた場合はこちらから報告」から、<b>あなたが代わりに報告</b>してください（友達は何もしなくて大丈夫です）', '報告は<b>できればその日のうち</b>に。<b>1週間以内</b>なら問題ありません', '<b>参加した月をまたぐと、ほぼ確実に否認</b>になります。月末の参加は特に早めに報告してください']))}
     ${sec('参加したのに否認になったとき', li(['成果タブの否認になった送客から「参加していた → 証拠を送る」を押して、友達にもらった参加の証拠（スクリーンショット）を送ってください', 'careerlinkから案件元に確認します']))}
     </div>
     <span class="lbl" style="text-align:center">ルールは変わることがあります。変わるときは公式LINEでお知らせします。</span>
@@ -472,8 +473,9 @@ function renderReport() {
   }
   const q = r.q.trim();
   const list = S.cases.filter(c => !q || c.name.includes(q)).slice(0, 20);
-  $app.innerHTML = `<div class="top">${back}<div><h1>手動で報告する</h1><div class="lbl">専用リンクを使わずに申し込んだ場合だけ</div></div></div>
+  $app.innerHTML = `<div class="top">${back}<div><h1>手動で報告する</h1><div class="lbl">リンクを使わずに申し込んだ・登録し忘れた場合</div></div></div>
   <div class="body" style="padding-bottom:110px">
+    <div class="alert" style="display:block;line-height:1.7"><b>もう参加・面談が終わっていても報告できます</b>友達に何かしてもらう必要はありません。ただし案件元に認めてもらうため、<b style="display:inline;font-size:12px">できればその日のうちに</b>報告してください。<br>・1週間以内なら問題ありません<br>・<b style="display:inline;font-size:12px">参加した月をまたぐと、ほぼ確実に否認</b>になります</div>
     <b style="font-size:13px">1. どの案件に送客しましたか？</b>
     <input type="search" placeholder="案件名で検索" value="${esc(r.q)}" oninput="S.report.q=this.value;renderReport();this.focus&&setTimeout(()=>{const i=document.querySelector('input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length)},0)" aria-label="案件を検索">
     ${list.map(c => `<button class="pick ${r.caseId === c.id ? 'sel' : ''}" onclick="S.report.caseId='${c.id}';renderReport()"><span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:13px;font-weight:500">${esc(c.name)}</span><span class="lbl">${esc(caseMeta(c))}</span></span><b style="font-size:13px;white-space:nowrap">${yen(c.price)}</b></button>`).join('')}
@@ -495,6 +497,14 @@ async function submitReport() {
   const st = { name: document.getElementById('r-name').value.trim(), univ: document.getElementById('r-univ').value.trim(), year: document.getElementById('r-year').value, applyDate: document.getElementById('r-apply').value, joinDate: document.getElementById('r-join').value, joinTime: document.getElementById('r-time').value };
   if (!r.caseId) return toast('案件を選んでください');
   if (!st.name || !st.univ) return toast('氏名と大学を入れてください');
+  if (st.joinDate) {
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if (st.joinDate.slice(0, 7) < today.slice(0, 7)) {
+      if (!confirm('参加日が先月以前です。月をまたいだ報告は、案件元にほぼ確実に否認されます。\nそれでも報告しますか？')) return;
+    } else if ((new Date(today) - new Date(st.joinDate)) / 864e5 > 7) {
+      if (!confirm('参加日から1週間以上たっています。否認される可能性があります。\nそれでも報告しますか？')) return;
+    }
+  }
   const b = document.getElementById('r-go'); b.disabled = true; b.textContent = '送信中…';
   try {
     const out = await api('report', { caseId: r.caseId, student: st });
