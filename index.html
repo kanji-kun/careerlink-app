@@ -438,7 +438,7 @@ function renderRules() {
     ${sec('紹介報酬（友達をパートナーに誘ったとき）', tr([['期間', 'あなたの報酬'], ['紹介した人の登録から3か月', 'その人の売上の<b>10%</b>'], ['4か月目以降', 'その人が送客している限り<b>ずっと5%</b>']]) + li(['対象は、あなたの紹介で<b>12/1以降に登録した</b>パートナーです', 'ゴールドの人が紹介した場合は、10%の期間が<b>6か月</b>になります（その後はずっと5%）', '紹介された人の報酬は減りません（careerlinkの取り分から出します）', '紹介で登録した人は、<b>最初の1か月はシルバーと同じ65%</b>からスタートできます']))}
     ${sec('自分のリンクで本人が参加するとき', li(['自分の専用リンクから<b>あなた自身が参加しても大丈夫</b>です。友達を送ったときと同じように報酬が出ます', '本人参加も<b>ランクの累計件数に数えます</b>。回数の上限はありません', '本人参加の分には、あなたを紹介した人への紹介報酬は付きません']))}
     ${sec('友達をパートナーに誘うとき', li(['誘うのは、<b>顔が広い・就活に前向き・人に情報を回すのが好き</b>な友達がおすすめです', '流れ：①アプリの「友達を誘う」から申請 → ②後藤が確認（cueつながりの子は髙山も確認できます。後藤がまだ知らない子のときだけ15分ほど電話） → ③承認されると、その友達専用の招待リンクがアプリに出ます → ④友達にリンクを送る → ⑤友達がリンクから名前を登録したら完了', '招待リンクは<b>1人1回だけ</b>使えます（有効期限は発行から30日）', '「簡単に稼げる」「副業」のような誘い方はしないでください。就活の情報を回してくれる仲間として誘ってください']) + '<button class="ghost" onclick="go(\'invite\')">友達を誘う画面へ</button>')}
-    ${sec('サークル・団体への還元', li(['送った友達がcareerlinkと連携しているサークルのメンバーなら、売上の<b>10%</b>をそのサークルの活動費として還元します', 'サークル経由で登録したパートナーの売上も、<b>3か月は10%・その後はずっと5%</b>をサークルに還元します（この場合、個人の紹介報酬は付きません）', '1件の送客でサークルに還元するのは最大10%です', '個人の紹介報酬とサークルへの還元が重なったときは、<b>紹介報酬を先に</b>払い、残りをサークルへ還元します（合計10%まで）']))}
+    ${sec('サークル・団体への還元', li(['送った友達がcareerlinkと連携しているサークルのメンバーなら、売上の<b>10%</b>をそのサークルの活動費として還元します', 'サークル経由で登録したパートナーの売上も、<b>3か月は10%・その後はずっと5%</b>をサークルに還元します（この場合、個人の紹介報酬は付きません）', '1件の送客でサークルに還元するのは最大10%です', '<b>連携の流れ</b>：アプリの「友達を誘う」で「サークル・団体ごと連携したい」を選んで申請 → 後藤が承認 → 代表向けの連携リンクを代表に送る → 代表が活動費の振込先と名簿を登録 → メンバー向けの招待リンクを団体のグループLINEに流す', '活動費は毎月、代表の口座に振り込みます。名簿は年に1回出し直してもらいます', '個人の紹介報酬とサークルへの還元が重なったときは、<b>紹介報酬を先に</b>払い、残りをサークルへ還元します（合計10%まで）']))}
     ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「未着金」（成果は出ていて、入金待ち）、案件元からcareerlinkに入金されると「確定」になります。参加が確認できないと「否認」です', '<b>③支払通知</b>：その月の分を<b>翌月30日ごろにまとめて1回</b>お送りします（例：11月分→12/30ごろ。LINEでお知らせします）。その時点で確認中の送客は、確定したあとの支払通知に入ります', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：<b>翌々月5日ごろ</b>に、登録した口座へ振り込みます（例：11月分→1/5ごろ）']))}
     ${sec('リンクで登録し忘れたとき', li(['友達がリンクを使わずに申し込んだ・面談が終わってから登録し忘れに気づいた場合は、ホームの「リンクを使わずに申し込んだ・登録し忘れた場合はこちらから報告」から、<b>あなたが代わりに報告</b>してください（友達は何もしなくて大丈夫です）', '報告は<b>できればその日のうち</b>に。<b>1週間以内</b>なら問題ありません', '<b>参加した月をまたぐと、ほぼ確実に否認</b>になります。月末の参加は特に早めに報告してください']))}
     ${sec('参加したのに否認になったとき', li(['成果タブの否認になった送客から「参加していた → 証拠を送る」を押して、友達にもらった参加の証拠（スクリーンショット）を送ってください', 'careerlinkから案件元に確認します']))}
@@ -528,18 +528,21 @@ async function renderInvite() {
   if (!S.refs) { loading('友達をパートナーに誘う'); try { S.refs = await api('refList'); } catch (e) { return fail(e); } }
   const r = S.refs;
   const mine = r.mine.map(x => `<div class="card" style="gap:8px">
-      <div class="row"><b style="font-size:14px">${esc(x.cand)} さん</b><span class="chip ${REF_CHIP[x.status] || 'c-wait'}">${esc(x.status === '承認' ? '承認済み・リンク発行' : x.status)}</span></div>
+      <div class="row"><b style="font-size:14px">${x.org ? esc(x.org) + '（団体）' : esc(x.cand) + ' さん'}</b><span class="chip ${REF_CHIP[x.status] || 'c-wait'}">${esc(x.status === '承認' ? '承認済み・リンク発行' : x.status === '登録済み' && x.org ? '連携済み' : x.status)}</span></div>
       <span class="lbl">申請日 ${esc(x.date)}</span>
       ${x.status === '申請中' ? `<span class="muted">${x.known ? '後藤が確認中です。承認されるとここに招待リンクが出て、LINEでもお知らせします。' : '後藤がまだ知らない子なので、電話の日程をLINEで連絡します。電話のあと、承認されるとここに招待リンクが出ます。'}</span>` : ''}
       ${x.status === '承認' ? `<div class="msg" style="font-size:13px;padding:12px;background:#F4F5F3">${esc(x.message)}</div>
         <div class="grid2"><button class="primary sm" onclick="shareInvite('${x.id}')">LINEで送る</button><button class="ghost" onclick="copyInvite('${x.id}')">文面をコピー</button></div>
-        <span class="lbl">このリンクは${esc(x.cand)}さん専用で、1回だけ使えます（${esc(x.expires)}まで）</span>` : ''}
-      ${x.status === '登録済み' ? '<span class="muted">パートナー登録が完了しました。この人の売上の10%（4か月目以降はずっと5%）があなたの紹介報酬になります。</span>' : ''}
+        <span class="lbl">${x.org ? `代表の${esc(x.rep)}さんに送ってください。代表が活動費の振込先と名簿を登録すると連携完了です（1回だけ使えます・${esc(x.expires)}まで）` : `このリンクは${esc(x.cand)}さん専用で、1回だけ使えます（${esc(x.expires)}まで）`}</span>` : ''}
+      ${x.orgMessage ? `<span class="muted">メンバー向けの招待リンクです。団体のグループLINEなどに流してもらってください（何人でも使えます）。</span><div class="msg" style="font-size:13px;padding:12px;background:#F4F5F3">${esc(x.orgMessage)}</div>
+        <div class="grid2"><button class="primary sm" onclick="shareText(refById('${x.id}').orgMessage)">LINEで送る</button><button class="ghost" onclick="copy(refById('${x.id}').orgMessage)">文面をコピー</button></div>` : ''}
+      ${x.status === '登録済み' && !x.org ? '<span class="muted">パートナー登録が完了しました。この人の売上の10%（4か月目以降はずっと5%）があなたの紹介報酬になります。</span>' : ''}
       ${x.status === '見送り' && x.memo ? `<span class="muted">${esc(x.memo)}</span>` : ''}
     </div>`).join('');
   const admin = r.admin ? `<b style="font-size:15px;margin-top:8px">承認待ちの申請（運営用）</b>${r.cueOnly ? '<span class="lbl">cueつながりの申請だけ表示しています</span>' : ''}` + (r.pending.length ? r.pending.map(x => `<div class="card" style="gap:6px;border:2px solid #0B6E4F">
-      <div class="row"><b style="font-size:14px">${esc(x.cand)} さん</b><span class="lbl">${esc(x.date)}</span></div>
+      <div class="row"><b style="font-size:14px">${x.org ? esc(x.org) + '（団体連携）' : esc(x.cand) + ' さん'}</b><span class="lbl">${esc(x.date)}</span></div>
       <span style="font-size:13px">申請：<b>${esc(x.by)}</b>　つながり：<b>${esc(x.group || '—')}</b></span>
+      ${x.org ? `<span class="muted"><b>団体：</b>${esc(x.org)}（代表：${esc(x.rep)}）</span>` : ''}
       <span class="muted"><b>どんな子か：</b>${esc(x.relation)}</span>
       <span class="muted"><b>当てはまる基準：</b>${esc(x.criteria || '—')}</span>
       <span class="muted"><b>後藤との面識：</b>${x.known ? '知っている（電話なしでOK）' : '知らない → 電話してから判断'}</span>
@@ -577,8 +580,9 @@ function renderInviteForm() {
     $app.innerHTML = `<div class="top">${back}<div><h1>パートナーに招待する</h1><div class="lbl">後藤からの紹介はその場で招待リンクが出ます</div></div></div>
   <div class="body" style="padding-bottom:110px">
     <div class="card">
-      <label>招待する人の名前（フルネーム）<input id="r-cand" placeholder="例：山田 太郎"></label>
-      <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">つながり</span>${radio('r-group', '後藤ロッジ', '後藤ロッジ')}${radio('r-group', 'cue', 'cue')}${radio('r-group', '友達・その他', '友達・その他')}</div>
+      <label id="r-cand-w">招待する人の名前（フルネーム）<input id="r-cand" placeholder="例：山田 太郎"></label>
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">つながり</span>${radio('r-group', '後藤ロッジ', '後藤ロッジ', 'refGroup()')}${radio('r-group', 'cue', 'cue', 'refGroup()')}${radio('r-group', '友達・その他', '友達・その他', 'refGroup()')}${radio('r-group', 'サークル・団体', 'サークル・団体（新しく連携）', 'refGroup()')}</div>
+      ${ORG_FIELDS}
       <label>メモ（任意）<textarea id="r-rel" rows="2" placeholder="例：ロッジ29卒。12/10の定例で案内済み"></textarea></label>
     </div>
   </div>
@@ -589,8 +593,9 @@ function renderInviteForm() {
   $app.innerHTML = `<div class="top">${back}<div><h1>誘いたい友達を申請</h1><div class="lbl">後藤だけが見ます</div></div></div>
   <div class="body" style="padding-bottom:110px">
     <div class="card">
-      <label>友達の名前（フルネーム）<input id="r-cand" placeholder="例：山田 太郎"></label>
-      <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">どこのつながりの友達ですか？</span>${radio('r-group', 'cue', 'cue')}${radio('r-group', '後藤ロッジ', '後藤ロッジ')}${radio('r-group', '友達・その他', '友達・その他（大学・サークル・バイトなど）')}</div>
+      <label id="r-cand-w">友達の名前（フルネーム）<input id="r-cand" placeholder="例：山田 太郎"></label>
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">どこのつながりの友達ですか？</span>${radio('r-group', 'cue', 'cue', 'refGroup()')}${radio('r-group', '後藤ロッジ', '後藤ロッジ', 'refGroup()')}${radio('r-group', '友達・その他', '友達・その他（大学・サークル・バイトなど）', 'refGroup()')}${radio('r-group', 'サークル・団体', 'サークル・団体ごと連携したい', 'refGroup()')}</div>
+      ${ORG_FIELDS}
       <label>どんな子か・あなたとの関係<textarea id="r-rel" rows="3" placeholder="例：ゼミが同じ。サークルの代表で、学部に知り合いが多い。28卒で就活をかなり頑張っている"></textarea></label>
       <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">当てはまるもの（いくつでも）</span>
         ${REF_CRIT.map((c, i) => `<label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:#111111"><input type="checkbox" id="r-c${i}" style="width:auto">${c}</label>`).join('')}
@@ -605,14 +610,21 @@ function renderInviteForm() {
   </div>
   <div class="foot"><div><button class="primary" id="r-go" onclick="submitRef()">この内容で申請する</button></div></div>`;
 }
+const ORG_FIELDS = `<div id="r-org-w" style="display:none;flex-direction:column;gap:10px;background:#F4F5F3;border-radius:12px;padding:12px">
+        <span class="muted" style="font-size:12px">団体のメンバーが参加すると、売上の10%を団体の活動費として毎月お渡しします（代表の口座へ）。承認されると、代表向けの連携リンクが出ます。</span>
+        <label>団体名<input id="r-org" placeholder="例：関学テニスサークル〇〇"></label>
+        <label>代表者の名前（フルネーム）<input id="r-rep" placeholder="例：山田 太郎"></label></div>`;
+function refGroup() { const g = document.querySelector('input[name=r-group]:checked'), org = g && g.value === 'サークル・団体'; document.getElementById('r-org-w').style.display = org ? 'flex' : 'none'; document.getElementById('r-cand-w').style.display = org ? 'none' : 'flex'; }
 function refKnown() { const k = document.querySelector('input[name=r-known]:checked'); document.getElementById('r-times-w').style.display = k && k.value === 'no' ? 'flex' : 'none'; }
 async function submitRef() {
   const g = id => document.getElementById(id).value.trim();
   const self = S.refs && S.refs.self;
   const k = document.querySelector('input[name=r-known]:checked'), gr = document.querySelector('input[name=r-group]:checked');
-  const ref = { cand: g('r-cand'), relation: g('r-rel') || (self ? '後藤から招待' : ''), group: gr ? gr.value : '', known: self ? true : (k ? k.value === 'yes' : null), times: self ? '' : g('r-times'), criteria: self ? [] : REF_CRIT.filter((c, i) => document.getElementById('r-c' + i).checked) };
-  if (!ref.cand || !ref.relation) return toast(self ? '名前を入れてください' : '名前とどんな子かを入れてください');
+  const isOrg = gr && gr.value === 'サークル・団体';
+  const ref = { cand: isOrg ? g('r-rep') : g('r-cand'), org: isOrg ? g('r-org') : '', rep: isOrg ? g('r-rep') : '', relation: g('r-rel') || (self ? '後藤から招待' : ''), group: gr ? gr.value : '', known: self ? true : (k ? k.value === 'yes' : null), times: self ? '' : g('r-times'), criteria: self ? [] : REF_CRIT.filter((c, i) => document.getElementById('r-c' + i).checked) };
   if (!ref.group) return toast('どこのつながりか選んでください');
+  if (!ref.cand || !ref.relation) return toast(self ? '名前を入れてください' : '名前とどんな子かを入れてください');
+  if (isOrg && (!ref.org || !ref.rep)) return toast('団体名と代表者の名前を入れてください');
   if (ref.known === null) return toast('後藤がこの友達を知っているか選んでください');
   if (!ref.known && !ref.times) return toast('電話できる日時の候補を入れてください');
   const btn = document.getElementById('r-go'); btn.disabled = true; btn.textContent = '送信中…';
@@ -627,6 +639,12 @@ async function decideRef(id, d, btn) {
 }
 function refById(id) { return (S.refs && S.refs.mine.find(x => x.id === id)) || {}; }
 function copyInvite(id) { copy(refById(id).message); }
+async function shareText(text) {
+  try {
+    if (liff.isApiAvailable('shareTargetPicker')) { const r = await liff.shareTargetPicker([{ type: 'text', text }]); if (r) toast('送りました'); }
+    else location.href = 'https://line.me/R/share?text=' + encodeURIComponent(text);
+  } catch (e) { toast('送れませんでした。コピーして送ってください'); }
+}
 async function shareInvite(id) {
   const text = refById(id).message;
   try {
@@ -640,6 +658,7 @@ async function startJoin(code) {
   $app.innerHTML = '<div class="center"><span class="muted">読み込み中…</span></div>';
   let info;
   try { info = (await api('inviteInfo', { code })).invite; } catch (e) { return joinMsg('このリンクは使えません', e.message); }
+  if (info.kind === 'org') return info.done ? orgDone(info.org, info.message) : renderOrgJoin(code, info);
   if (info.registered) return joinMsg('すでにパートナー登録済みです', 'このままアプリを使えます。', true);
   const head = `<div class="top"><div><div class="lbl">careerlink パートナー登録</div><h1>${esc(info.referrer)} さんからの招待</h1></div></div>`;
   $app.innerHTML = head + `<div class="body" style="padding-bottom:110px">
@@ -661,6 +680,91 @@ async function acceptJoin(code) {
   const btn = document.getElementById('j-go'); btn.disabled = true; btn.textContent = '登録中…';
   try { await api('inviteAccept', { code, name }); }
   catch (e) { btn.disabled = false; btn.textContent = 'パートナーとして登録する'; return toast('登録できませんでした：' + e.message); }
+  $app.innerHTML = `<div class="center" style="gap:14px"><b style="font-size:18px">登録しました🎉</b>
+    <span class="muted">あと2つで準備完了です。<br>①careerlinkの公式LINEを友だち追加（案件や報酬のお知らせが届きます）<br>②報酬の振込先を登録</span>
+    <a class="primary" style="max-width:300px;display:block" href="https://line.me/R/ti/p/@047kmdrl">①公式LINEを友だち追加</a>
+    <button class="ghost" style="max-width:300px" onclick="S.home=null;openBank()">②振込先を登録する</button>
+    <a href="#" onclick="S.home=null;go('home');return false" style="font-size:12px">あとでやる（ホームへ）</a></div>`;
+}
+// ===== 団体の代表：連携の登録 =====
+function renderOrgJoin(code, info) {
+  $app.innerHTML = `<div class="top"><div><div class="lbl">careerlink 団体連携</div><h1>${esc(info.org)}</h1></div></div>
+  <div class="body" style="padding-bottom:110px">
+    <div class="card" style="gap:8px">
+      <b style="font-size:15px">団体連携について</b>
+      <span class="muted">${esc(info.referrer)}さんからの紹介です。${esc(info.org)}のメンバーがcareerlink経由で就活イベントやエージェント面談に参加して成果になると、<b>売上の10%を団体の活動費</b>として毎月お渡しします。メンバーがパートナーになった場合も、その人の売上の10%（4か月目以降は5%）が活動費になります。</span>
+      <a href="#" onclick="go('rules');return false" style="font-size:12px;font-weight:700">くわしいルールを見る ›</a>
+    </div>
+    <div class="card">
+      <b style="font-size:13px">代表者</b>
+      <label>代表者の名前（フルネーム）<input id="o-rep" value="${esc(info.rep || '')}"></label>
+      <label>電話番号<input id="o-phone" type="tel" placeholder="例：090-1234-5678"></label>
+    </div>
+    <div class="card">
+      <b style="font-size:13px">活動費の振込先（代表の口座）</b>
+      <label>銀行名<input id="o-bank" placeholder="例：三井住友銀行"></label>
+      <label>支店名<input id="o-branch" placeholder="例：梅田支店"></label>
+      <div class="grid2"><label>口座種別<select id="o-type"><option>普通</option><option>当座</option></select></label>
+      <label>口座番号（7桁）<input id="o-acct" inputmode="numeric" maxlength="7" placeholder="1234567"></label></div>
+      <label>口座名義（カナ）<input id="o-holder" placeholder="例：ヤマダ タロウ"></label>
+    </div>
+    <div class="card">
+      <b style="font-size:13px">メンバーの名簿</b>
+      <label>メンバーのフルネームを1行に1人ずつ<textarea id="o-roster" rows="8" placeholder="山田太郎&#10;佐藤花子&#10;…"></textarea></label>
+      <span class="lbl">送られた学生が団体のメンバーかどうかを、この名簿で確認します。名簿は年に1回出し直してもらいます。</span>
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px"><input id="o-agree" type="checkbox" style="width:auto;margin-top:3px">
+      <span>活動費は、careerlinkが計算して毎月この口座に振り込む形で受け取ることに同意します</span></label>
+  </div>
+  <div class="foot"><div><button class="primary" id="o-go" onclick="acceptOrg('${esc(code)}')">この内容で連携する</button></div></div>`;
+}
+async function acceptOrg(code) {
+  const g = id => document.getElementById(id).value.trim();
+  const org = { rep: g('o-rep'), phone: g('o-phone'), bank: g('o-bank'), branch: g('o-branch'), type: g('o-type'), acct: g('o-acct'), holder: g('o-holder'), roster: document.getElementById('o-roster').value, agreed: document.getElementById('o-agree').checked };
+  if (!org.rep || !org.bank || !org.branch || !org.holder) return toast('代表者と振込先を入れてください');
+  if (!/^\d{7}$/.test(org.acct.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\s\-ー－]/g, ''))) return toast('口座番号は7桁の数字で入れてください');
+  if (!org.roster.trim()) return toast('メンバーの名簿を入れてください');
+  if (!org.agreed) return toast('受け取り方への同意にチェックしてください');
+  const btn = document.getElementById('o-go'); btn.disabled = true; btn.textContent = '登録中…';
+  try { const r = await api('orgAccept', { code, org }); orgDone(r.org.name, r.org.message); }
+  catch (e) { btn.disabled = false; btn.textContent = 'この内容で連携する'; toast('登録できませんでした：' + e.message); }
+}
+function orgDone(name, message) {
+  S.orgMsg = message;
+  $app.innerHTML = `<div class="top"><div><div class="lbl">careerlink 団体連携</div><h1>${esc(name)}の連携が完了しました🎉</h1></div></div>
+  <div class="body">
+    <span class="muted">最後に、下のメッセージを団体のグループLINEなどに流してください。パートナーとしてやってみたいメンバーは、このリンクから登録できます（何人でも使えます）。</span>
+    <div class="msg">${esc(message)}</div>
+    <button class="primary" onclick="shareText(S.orgMsg)">LINEで送る</button>
+    <button class="ghost" onclick="copy(S.orgMsg)">文面をコピー</button>
+  </div>`;
+}
+// ===== 団体のメンバー：パートナー登録 =====
+async function startOrgMember(code) {
+  $app.innerHTML = '<div class="center"><span class="muted">読み込み中…</span></div>';
+  let info;
+  try { info = (await api('orgInfo', { code })).info; } catch (e) { return joinMsg('このリンクは使えません', e.message); }
+  if (info.registered) return joinMsg('すでにパートナー登録済みです', 'このままアプリを使えます。', true);
+  $app.innerHTML = `<div class="top"><div><div class="lbl">careerlink パートナー登録</div><h1>${esc(info.org)}のメンバーの方へ</h1></div></div>
+  <div class="body" style="padding-bottom:110px">
+    <div class="card" style="gap:8px">
+      <b style="font-size:15px">careerlinkについて</b>
+      <span class="muted">就活イベントやエージェントの案件を、就活中の友達に紹介する仕組みです。友達が参加して成果になると、案件ごとの報酬があなたに入ります。最初の1か月は報酬率65%からスタートできます。</span>
+      <a href="#" onclick="go('rules');return false" style="font-size:12px;font-weight:700">報酬・ランクのルールを見る ›</a>
+    </div>
+    <div class="card"><label>あなたのフルネーム（漢字）<input id="j-name" placeholder="例：山田太郎"></label></div>
+  </div>
+  <div class="foot"><div><button class="primary" id="j-go" onclick="acceptOrgMember('${esc(code)}')">パートナーとして登録する</button></div></div>`;
+}
+async function acceptOrgMember(code) {
+  const name = document.getElementById('j-name').value.trim();
+  if (!name) return toast('名前を入れてください');
+  const btn = document.getElementById('j-go'); btn.disabled = true; btn.textContent = '登録中…';
+  try { await api('orgJoin', { code, name }); }
+  catch (e) { btn.disabled = false; btn.textContent = 'パートナーとして登録する'; return toast('登録できませんでした：' + e.message); }
+  joinDone();
+}
+function joinDone() {
   $app.innerHTML = `<div class="center" style="gap:14px"><b style="font-size:18px">登録しました🎉</b>
     <span class="muted">あと2つで準備完了です。<br>①careerlinkの公式LINEを友だち追加（案件や報酬のお知らせが届きます）<br>②報酬の振込先を登録</span>
     <a class="primary" style="max-width:300px;display:block" href="https://line.me/R/ti/p/@047kmdrl">①公式LINEを友だち追加</a>
@@ -753,6 +857,7 @@ liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true })
     if (v === 'rules') S.view = 'rules';
     if (v === 'invite') S.view = 'invite';
     if (p.get('inv')) return startJoin(p.get('inv'));
+    if (p.get('org')) return startOrgMember(p.get('org'));
     if (v === 'bank') return openBank();
     if (p.get('pay')) return openPay(p.get('pay'));
     render();
