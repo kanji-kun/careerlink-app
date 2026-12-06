@@ -561,6 +561,10 @@ async function renderInvite() {
       </div>
       <span class="lbl">勝手にリンクが広がって困ることがないよう、招待リンクは承認制・1人1回限りにしています。「簡単に稼げる」「副業」のような誘い方はNGです。</span>
     </div>
+    ${r.self ? '' : `<div class="card" style="gap:8px">
+      <b style="font-size:14px">誘うときに気をつけること</b>
+      ${[['申請してから声をかける', '承認前に「パートナーやらない？」と広めないでください。リンクも承認後にだけ出ます'], ['就活の話から入る', 'いきなりお金の話をせず、「就活どう？」から。イベントやエージェントの情報を回す仲間として誘います'], ['仕組みは正直に伝える', '友達を案件に紹介して、参加して成果になると報酬が入る仕組みであることをそのまま説明します'], ['NGワード', '「簡単に稼げる」「副業」「みんなやってる」「絶対もうかる」は言わない'], ['その場で決めさせない', '「興味あったら言って」でOK。迷っている子に無理に勧めない'], ['報酬のことは大っぴらにしない', '友達を送るときに、送られる側へ報酬の話をする必要はありません']].map(([t, d]) => `<div style="display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.6"><b>・${t}</b><span class="muted">${d}</span></div>`).join('')}
+    </div>`}
     <button class="primary" onclick="go('inviteForm')">${r.self ? 'パートナーに招待する（すぐリンク発行）' : '誘いたい友達を申請する'}</button>
     ${r.mine.length ? `<b style="font-size:15px;margin-top:8px">あなたの申請</b>${mine}` : ''}
     ${admin}
