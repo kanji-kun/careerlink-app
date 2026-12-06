@@ -161,6 +161,7 @@ async function renderHome() {
     ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
     ${s.pendingConfirm ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>申し込み完了の報告待ちが${s.pendingConfirm}件あります</b>友達が申し込んだか確認して、どちらかを押してください</div><b>確認する</b></a>` : ''}
     ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
+    <div id="my-refs"></div>
     <a href="#" onclick="go('invite');return false" class="card" style="flex-direction:row;align-items:center;gap:12px;color:#111111;border:1px solid #CFE6DA">
       <span style="flex:none;width:40px;height:40px;border-radius:50%;background:#E3F1EA;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0B6E4F" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M19 8v6M16 11h6"/></svg></span>
       <div style="flex:1"><b style="font-size:14px">友達をパートナーに誘う</b><div class="muted" style="font-size:11px">誘った人の売上の10%（4か月目以降もずっと5%）があなたの報酬に</div></div><b style="color:#0B6E4F;font-size:13px">›</b></a>
@@ -176,6 +177,20 @@ async function renderHome() {
       ${h.cases.map(c => `<a href="#" onclick="openShare('${c.id}');return false" class="row" style="color:#111111"><span style="font-size:13px">${esc(c.name)}</span><b style="font-size:13px;white-space:nowrap">${yen(c.price)}</b></a>`).join('')}
     </div>
   </div>` + nav();
+  loadMyRefs();
+}
+// ホーム：あなたが紹介した人・団体（いる人だけ表示）
+async function loadMyRefs() {
+  try { if (!S.refs) S.refs = await api('refList'); } catch (e) { return; }
+  const box = document.getElementById('my-refs'); if (!box || S.view !== 'home') return;
+  const list = (S.refs.mine || []).filter(x => x.status === '登録済み' || x.status === '承認' || x.status === '申請中');
+  if (!list.length) return;
+  const st = x => x.status === '登録済み' ? (x.org ? '連携中' : 'パートナー') : x.status === '承認' ? 'リンク送信待ち' : '確認中';
+  box.innerHTML = `<div class="card" style="gap:8px">
+    <div class="row"><b style="font-size:14px">あなたが紹介した人・団体</b><a href="#" onclick="go('invite');return false" style="font-size:12px;font-weight:500">くわしく見る</a></div>
+    ${list.slice(0, 6).map(x => `<div class="row"><span style="font-size:13px">${x.org ? esc(x.org) + '（団体）' : esc(x.cand) + ' さん'}</span><span class="chip ${x.status === '登録済み' ? 'c-ok' : 'c-wait'}">${st(x)}</span></div>`).join('')}
+    <span class="lbl">紹介した人の売上の10%（4か月目以降は5%）が、あなたの紹介報酬になります。金額は毎月の支払通知に載ります。</span>
+  </div>`;
 }
 
 function catOf(c) {
