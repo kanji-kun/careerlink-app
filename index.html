@@ -437,7 +437,7 @@ function renderRules() {
     ${sec('単価が低い案件の報酬', tr([['案件の単価', '報酬'], ['7,000円以上', 'ランクの報酬率'], ['5,000〜6,999円', '60%'], ['5,000円未満', '70%']]) + li(['careerlinkの自社イベントは、単価の100%が報酬です']))}
     ${sec('紹介報酬（友達をパートナーに誘ったとき）', tr([['期間', 'あなたの報酬'], ['紹介した人の登録から3か月', 'その人の売上の<b>10%</b>'], ['4か月目以降', 'その人が送客している限り<b>ずっと5%</b>']]) + li(['対象は、あなたの紹介で<b>12/1以降に登録した</b>パートナーです', 'ゴールドの人が紹介した場合は、10%の期間が<b>6か月</b>になります（その後はずっと5%）', '紹介された人の報酬は減りません（careerlinkの取り分から出します）', '紹介で登録した人は、<b>最初の1か月はシルバーと同じ65%</b>からスタートできます']))}
     ${sec('自分のリンクで本人が参加するとき', li(['自分の専用リンクから<b>あなた自身が参加しても大丈夫</b>です。友達を送ったときと同じように報酬が出ます', '本人参加も<b>ランクの累計件数に数えます</b>。回数の上限はありません', '本人参加の分には、あなたを紹介した人への紹介報酬は付きません']))}
-    ${sec('友達をパートナーに誘うとき', li(['誘うのは、<b>顔が広い・就活に前向き・人に情報を回すのが好き</b>な友達がおすすめです', '流れ：①アプリの「友達を誘う」から申請 → ②後藤と15分ほど電話 → ③承認されると、その友達専用の招待リンクがアプリに出ます → ④友達にリンクを送る → ⑤友達がリンクから名前を登録したら完了', '招待リンクは<b>1人1回だけ</b>使えます（有効期限は発行から30日）', '「簡単に稼げる」「副業」のような誘い方はしないでください。就活の情報を回してくれる仲間として誘ってください']) + '<button class="ghost" onclick="go(\'invite\')">友達を誘う画面へ</button>')}
+    ${sec('友達をパートナーに誘うとき', li(['誘うのは、<b>顔が広い・就活に前向き・人に情報を回すのが好き</b>な友達がおすすめです', '流れ：①アプリの「友達を誘う」から申請 → ②後藤が確認（後藤がまだ知らない子のときだけ15分ほど電話） → ③承認されると、その友達専用の招待リンクがアプリに出ます → ④友達にリンクを送る → ⑤友達がリンクから名前を登録したら完了', '招待リンクは<b>1人1回だけ</b>使えます（有効期限は発行から30日）', '「簡単に稼げる」「副業」のような誘い方はしないでください。就活の情報を回してくれる仲間として誘ってください']) + '<button class="ghost" onclick="go(\'invite\')">友達を誘う画面へ</button>')}
     ${sec('サークル・団体への還元', li(['送った友達がcareerlinkと連携しているサークルのメンバーなら、売上の<b>10%</b>をそのサークルの活動費として還元します', 'サークル経由で登録したパートナーの売上も、<b>3か月は10%・その後はずっと5%</b>をサークルに還元します（この場合、個人の紹介報酬は付きません）', '1件の送客でサークルに還元するのは最大10%です', '個人の紹介報酬とサークルへの還元が重なったときは、<b>紹介報酬を先に</b>払い、残りをサークルへ還元します（合計10%まで）']))}
     ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「未着金」（成果は出ていて、入金待ち）、案件元からcareerlinkに入金されると「確定」になります。参加が確認できないと「否認」です', '<b>③支払通知</b>：その月の分を<b>翌月30日ごろにまとめて1回</b>お送りします（例：11月分→12/30ごろ。LINEでお知らせします）。その時点で確認中の送客は、確定したあとの支払通知に入ります', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：<b>翌々月5日ごろ</b>に、登録した口座へ振り込みます（例：11月分→1/5ごろ）']))}
     ${sec('リンクで登録し忘れたとき', li(['友達がリンクを使わずに申し込んだ・面談が終わってから登録し忘れに気づいた場合は、ホームの「リンクを使わずに申し込んだ・登録し忘れた場合はこちらから報告」から、<b>あなたが代わりに報告</b>してください（友達は何もしなくて大丈夫です）', '報告は<b>できればその日のうち</b>に。<b>1週間以内</b>なら問題ありません', '<b>参加した月をまたぐと、ほぼ確実に否認</b>になります。月末の参加は特に早めに報告してください']))}
@@ -530,7 +530,7 @@ async function renderInvite() {
   const mine = r.mine.map(x => `<div class="card" style="gap:8px">
       <div class="row"><b style="font-size:14px">${esc(x.cand)} さん</b><span class="chip ${REF_CHIP[x.status] || 'c-wait'}">${esc(x.status === '承認' ? '承認済み・リンク発行' : x.status)}</span></div>
       <span class="lbl">申請日 ${esc(x.date)}</span>
-      ${x.status === '申請中' ? '<span class="muted">後藤から電話の日程の連絡が来ます。電話のあと、承認されるとここに招待リンクが出ます。</span>' : ''}
+      ${x.status === '申請中' ? `<span class="muted">${x.known ? '後藤が確認中です。承認されるとここに招待リンクが出て、LINEでもお知らせします。' : '後藤がまだ知らない子なので、電話の日程をLINEで連絡します。電話のあと、承認されるとここに招待リンクが出ます。'}</span>` : ''}
       ${x.status === '承認' ? `<div class="msg" style="font-size:13px;padding:12px;background:#F4F5F3">${esc(x.message)}</div>
         <div class="grid2"><button class="primary sm" onclick="shareInvite('${x.id}')">LINEで送る</button><button class="ghost" onclick="copyInvite('${x.id}')">文面をコピー</button></div>
         <span class="lbl">このリンクは${esc(x.cand)}さん専用で、1回だけ使えます（${esc(x.expires)}まで）</span>` : ''}
@@ -542,8 +542,9 @@ async function renderInvite() {
       <span style="font-size:13px">申請：<b>${esc(x.by)}</b></span>
       <span class="muted"><b>どんな子か：</b>${esc(x.relation)}</span>
       <span class="muted"><b>当てはまる基準：</b>${esc(x.criteria || '—')}</span>
-      <span class="muted"><b>電話できる日時：</b>${esc(x.times)}</span>
-      <div class="grid2"><button class="primary sm" onclick="decideRef('${x.id}','ok',this)">電話した・承認する</button><button class="ghost" onclick="decideRef('${x.id}','ng',this)">見送る</button></div>
+      <span class="muted"><b>後藤との面識：</b>${x.known ? '知っている（電話なしでOK）' : '知らない → 電話してから判断'}</span>
+      ${x.known ? '' : `<span class="muted"><b>電話できる日時：</b>${esc(x.times)}</span>`}
+      <div class="grid2"><button class="primary sm" onclick="decideRef('${x.id}','ok',this)">承認する</button><button class="ghost" onclick="decideRef('${x.id}','ng',this)">見送る</button></div>
     </div>`).join('') : '<span class="muted">承認待ちはありません</span>') : '';
   $app.innerHTML = `<div class="top">${back}<h1>友達をパートナーに誘う</h1></div>
   <div class="body">
@@ -556,7 +557,7 @@ async function renderInvite() {
       <div style="display:flex;gap:6px;flex-wrap:wrap">${REF_CRIT.map(c => `<span class="chip c-ok">${c}</span>`).join('')}</div>
       <b style="font-size:14px;margin-top:6px">誘うまでの流れ</b>
       <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.6">
-        ${['このアプリから申請する', '後藤と15分ほど電話する（どんな子か・どう誘うかを一緒に確認）', '承認されると、その友達専用の招待リンクがこの画面に出る', '友達にリンクを送る。友達がリンクから名前を登録したら完了'].map((t, i) => `<div style="display:flex;gap:8px"><b style="color:#0B6E4F;flex:none">${i + 1}</b><span>${t}</span></div>`).join('')}
+        ${['このアプリから申請する', '後藤が確認する（後藤がまだ知らない子のときだけ、15分ほど電話してどんな子か・どう誘うかを一緒に確認）', '承認されると、その友達専用の招待リンクがこの画面に出る', '友達にリンクを送る。友達がリンクから名前を登録したら完了'].map((t, i) => `<div style="display:flex;gap:8px"><b style="color:#0B6E4F;flex:none">${i + 1}</b><span>${t}</span></div>`).join('')}
       </div>
       <span class="lbl">勝手にリンクが広がって困ることがないよう、招待リンクは承認制・1人1回限りにしています。「簡単に稼げる」「副業」のような誘い方はNGです。</span>
     </div>
@@ -574,16 +575,24 @@ function renderInviteForm() {
       <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">当てはまるもの（いくつでも）</span>
         ${REF_CRIT.map((c, i) => `<label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:#111111"><input type="checkbox" id="r-c${i}" style="width:auto">${c}</label>`).join('')}
       </div>
-      <label>後藤と電話できる日時の候補（15分）<textarea id="r-times" rows="2" placeholder="例：12/8（火）19時〜、12/9（水）12時〜13時"></textarea></label>
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="lbl">後藤はこの友達を知っていますか？</span>
+        <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:#111111"><input type="radio" name="r-known" value="yes" style="width:auto" onchange="refKnown()">知っている（会ったことがある・顔と名前が一致する）</label>
+        <label style="flex-direction:row;align-items:center;gap:8px;font-size:14px;color:#111111"><input type="radio" name="r-known" value="no" style="width:auto" onchange="refKnown()">知らない・わからない</label>
+      </div>
+      <label id="r-times-w" style="display:none">後藤と電話できる日時の候補（15分）<textarea id="r-times" rows="2" placeholder="例：12/8（火）19時〜、12/9（水）12時〜13時"></textarea></label>
     </div>
-    <span class="muted" style="font-size:11px">申請すると後藤に通知が届き、電話の日程をLINEで連絡します。友達本人にはまだ何も届きません。</span>
+    <span class="muted" style="font-size:11px">申請すると後藤に通知が届きます。後藤が知らない子のときだけ、電話の日程をLINEで連絡します。友達本人にはまだ何も届きません。</span>
   </div>
   <div class="foot"><div><button class="primary" id="r-go" onclick="submitRef()">この内容で申請する</button></div></div>`;
 }
+function refKnown() { const k = document.querySelector('input[name=r-known]:checked'); document.getElementById('r-times-w').style.display = k && k.value === 'no' ? 'flex' : 'none'; }
 async function submitRef() {
   const g = id => document.getElementById(id).value.trim();
-  const ref = { cand: g('r-cand'), relation: g('r-rel'), times: g('r-times'), criteria: REF_CRIT.filter((c, i) => document.getElementById('r-c' + i).checked) };
-  if (!ref.cand || !ref.relation || !ref.times) return toast('名前・どんな子か・電話できる日時を入れてください');
+  const k = document.querySelector('input[name=r-known]:checked');
+  const ref = { cand: g('r-cand'), relation: g('r-rel'), known: k ? k.value === 'yes' : null, times: g('r-times'), criteria: REF_CRIT.filter((c, i) => document.getElementById('r-c' + i).checked) };
+  if (!ref.cand || !ref.relation) return toast('名前とどんな子かを入れてください');
+  if (ref.known === null) return toast('後藤がこの友達を知っているか選んでください');
+  if (!ref.known && !ref.times) return toast('電話できる日時の候補を入れてください');
   const btn = document.getElementById('r-go'); btn.disabled = true; btn.textContent = '送信中…';
   try { await api('refApply', { ref }); S.refs = null; toast('申請しました。後藤から連絡が来ます'); S.prev = 'home'; S.view = 'invite'; render(); window.scrollTo(0, 0); }
   catch (e) { btn.disabled = false; btn.textContent = 'この内容で申請する'; toast('申請できませんでした：' + e.message); }
