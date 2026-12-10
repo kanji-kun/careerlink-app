@@ -240,7 +240,7 @@ function casesList(list) {
       <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
       <span class="muted">${esc(caseMeta(c))}</span>
       ${(() => { const k = condOf(c); return k.target || k.ng ? `<a href="#" onclick="openDetail('${c.id}');return false" class="cond">${k.target ? `<span><b>対象</b>${esc(k.target)}</span>` : ''}${k.ng ? '<span class="ngtag">NG条件あり</span>' : ''}<span class="more">条件を見る ›</span></a>` : ''; })()}
-      ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div>`
+      ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div><button class="ghost" onclick="openBook('${c.id}')">自分で予約する（友達の代わりに）</button>`
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
     </div>`;
@@ -283,6 +283,17 @@ async function openShare(id) {
   try { S.share = Object.assign({ id }, await getLink(id)); } catch (e) { S.share = { id, error: e.message }; }
   if (S.view === 'share') render();
 }
+async function openBook(id) {
+  S.share = { id, book: true, loading: true }; go('share');
+  try { S.share = Object.assign({ id, book: true }, await getLink(id)); } catch (e) { S.share = { id, book: true, error: e.message }; }
+  if (S.view === 'share') render();
+}
+function linkUrl(l) { return (l && (l.url || ((String(l.message || '').match(/https?:\/\/[^\s　]+/) || [])[0]))) || ''; }
+function openBookUrl() {
+  const u = linkUrl(S.share);
+  if (!u) return toast('予約ページを開けませんでした。もう一度お試しください');
+  if (window.liff && liff.isInClient && liff.isInClient()) liff.openWindow({ url: u, external: false }); else location.href = u;
+}
 async function copyFor(id) {
   try { const l = await getLink(id); await copy(l.message); } catch (e) { toast('コピーできませんでした'); }
 }
@@ -298,6 +309,21 @@ function renderShare() {
     return;
   }
   const c = findCase(sh.id) || {};
+  if (sh.book) {
+    const isAg = catOf(c) === 'ag';
+    let bi;
+    if (sh.loading) bi = '<div class="center"><span class="muted">予約ページを準備しています…</span></div>';
+    else if (sh.error) bi = `<div class="center"><span class="muted">${esc(sh.error)}</span></div>`;
+    else bi = `
+    <div class="card" style="gap:4px"><b style="font-size:14px">${esc(c.name || '')}</b><span class="muted">${esc(caseMeta(c))}・${yen(c.price)}</span></div>
+    <div class="alert" style="display:block;line-height:1.8"><b>友達の代わりにあなたが予約する流れ</b>
+      ①下のボタンから予約ページを開く<br>②<b style="display:inline;font-size:12px">友達のフルネーム・大学</b>を入れる（あなたの名前ではありません）<br>③そのまま案件元の申込ページで、友達の情報で${isAg ? '面談の予約' : '申し込み'}まで済ませる<br>④「成果」タブで${isAg ? '<b style="display:inline;font-size:12px">予約日時を入れて完了</b>' : '<b style="display:inline;font-size:12px">申し込み完了</b>'}を押す（押すまで案件元に報告されません）</div>
+    <div class="note-ok"><b>あなたの送客として記録されます</b>リンクを送る場合と同じ扱いです。友達には${isAg ? '面談の日時' : '参加日'}と、案件元から連絡が来ることを伝えておいてください。</div>
+    ${c.note ? `<div class="card" style="gap:4px"><b style="font-size:13px">予約する前に確認（条件など）</b><span class="muted" style="white-space:pre-wrap">${esc(c.note)}</span></div>` : ''}`;
+    $app.innerHTML = `<div class="top">${back}<h1>自分で予約する</h1></div><div class="body" style="padding-bottom:110px">${bi}</div>
+    ${sh.message ? `<div class="foot"><div><button class="primary" onclick="openBookUrl()">予約ページを開く</button></div></div>` : ''}`;
+    return;
+  }
   let inner;
   if (sh.loading) inner = '<div class="center"><span class="muted">あなた専用のリンクを作っています…</span></div>';
   else if (sh.error) inner = `<div class="center"><span class="muted">${esc(sh.error)}</span></div>`;
