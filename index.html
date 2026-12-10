@@ -240,7 +240,7 @@ function casesList(list) {
       <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
       <span class="muted">${esc(caseMeta(c))}</span>
       ${(() => { const k = condOf(c); return k.target || k.ng ? `<a href="#" onclick="openDetail('${c.id}');return false" class="cond">${k.target ? `<span><b>対象</b>${esc(k.target)}</span>` : ''}${k.ng ? '<span class="ngtag">NG条件あり</span>' : ''}<span class="more">条件を見る ›</span></a>` : ''; })()}
-      ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div><button class="ghost" onclick="openBook('${c.id}')">自分で予約する（友達の代わりに）</button>`
+      ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div><button class="ghost" onclick="openBook('${c.id}')">自分が参加する（予約する）</button>`
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
     </div>`;
@@ -316,11 +316,11 @@ function renderShare() {
     else if (sh.error) bi = `<div class="center"><span class="muted">${esc(sh.error)}</span></div>`;
     else bi = `
     <div class="card" style="gap:4px"><b style="font-size:14px">${esc(c.name || '')}</b><span class="muted">${esc(caseMeta(c))}・${yen(c.price)}</span></div>
-    <div class="alert" style="display:block;line-height:1.8"><b>友達の代わりにあなたが予約する流れ</b>
-      ①下のボタンから予約ページを開く<br>②<b style="display:inline;font-size:12px">友達のフルネーム・大学</b>を入れる（あなたの名前ではありません）<br>③そのまま案件元の申込ページで、友達の情報で${isAg ? '面談の予約' : '申し込み'}まで済ませる<br>④「成果」タブで${isAg ? '<b style="display:inline;font-size:12px">予約日時を入れて完了</b>' : '<b style="display:inline;font-size:12px">申し込み完了</b>'}を押す（押すまで案件元に報告されません）</div>
-    <div class="note-ok"><b>あなたの送客として記録されます</b>リンクを送る場合と同じ扱いです。友達には${isAg ? '面談の日時' : '参加日'}と、案件元から連絡が来ることを伝えておいてください。</div>
+    <div class="alert" style="display:block;line-height:1.8"><b>あなた自身が参加するときの流れ</b>
+      ①下のボタンから予約ページを開く<br>②<b style="display:inline;font-size:12px">あなたのフルネーム・大学</b>を入れる<br>③そのまま案件元の申込ページで${isAg ? '面談の予約' : '申し込み'}まで済ませる<br>④「成果」タブで${isAg ? '<b style="display:inline;font-size:12px">予約日時を入れて完了</b>' : '<b style="display:inline;font-size:12px">申し込み完了</b>'}を押す（押すまで案件元に報告されません）</div>
+    <div class="note-ok"><b>本人参加も報酬の対象です</b>友達を送ったときと同じく、あなたの報酬率で報酬が入り、ランクの累計件数にも数えます。対象の卒年・大学などの条件に当てはまるか、下で確認してから申し込んでください。</div>
     ${c.note ? `<div class="card" style="gap:4px"><b style="font-size:13px">予約する前に確認（条件など）</b><span class="muted" style="white-space:pre-wrap">${esc(c.note)}</span></div>` : ''}`;
-    $app.innerHTML = `<div class="top">${back}<h1>自分で予約する</h1></div><div class="body" style="padding-bottom:110px">${bi}</div>
+    $app.innerHTML = `<div class="top">${back}<h1>自分が参加する</h1></div><div class="body" style="padding-bottom:110px">${bi}</div>
     ${sh.message ? `<div class="foot"><div><button class="primary" onclick="openBookUrl()">予約ページを開く</button></div></div>` : ''}`;
     return;
   }
