@@ -159,7 +159,6 @@ async function renderHome() {
     ${rankCard(h.rank)}
     ${h.payPending ? `<a href="#" onclick="S.rtab='pay';go('results');return false" class="alert"><div><b>支払通知の確認待ちが${h.payPending}件あります</b>金額と明細を見て、問題なければ「内容を確認しました」を押してください</div><b>確認する</b></a>` : ''}
     ${s.pendingBooking ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>予約日時の入力待ちが${s.pendingBooking}件あります</b>エージェントの面談日時が決まったか友達に確認して、日時を入れてください</div><b>入力する</b></a>` : ''}
-    ${s.pendingConfirm ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>申し込み完了の報告待ちが${s.pendingConfirm}件あります</b>友達が申し込んだか確認して、どちらかを押してください</div><b>確認する</b></a>` : ''}
     ${s.deniedRows ? `<a href="#" onclick="go('results');return false" class="alert"><div><b>否認が${s.deniedRows}件あります</b>参加していたら、証拠を送ってください</div><b>対応する</b></a>` : ''}
     <div id="my-refs"></div>
     <a href="#" onclick="go('invite');return false" class="card" style="flex-direction:row;align-items:center;gap:12px;color:#111111;border:1px solid #CFE6DA">
@@ -317,8 +316,8 @@ function renderShare() {
     else bi = `
     <div class="card" style="gap:4px"><b style="font-size:14px">${esc(c.name || '')}</b><span class="muted">${esc(caseMeta(c))}・${yen(c.price)}</span></div>
     <div class="alert" style="display:block;line-height:1.8"><b>あなた自身が参加するときの流れ</b>
-      ①下のボタンから予約ページを開く<br>②<b style="display:inline;font-size:12px">あなたのフルネーム・大学</b>を入れる<br>③そのまま案件元の申込ページで${isAg ? '面談の予約' : '申し込み'}まで済ませる<br>④「成果」タブで${isAg ? '<b style="display:inline;font-size:12px">予約日時を入れて完了</b>' : '<b style="display:inline;font-size:12px">申し込み完了</b>'}を押す（押すまで案件元に報告されません）</div>
-    <div class="note-ok"><b>本人参加も報酬の対象です</b>友達を送ったときと同じく、あなたの報酬率で報酬が入り、ランクの累計件数にも数えます。対象の卒年・大学などの条件に当てはまるか、下で確認してから申し込んでください。</div>
+      ①下のボタンから予約ページを開く<br>②<b style="display:inline;font-size:12px">あなたのフルネーム・大学</b>を入れる<br>③そのまま案件元の申込ページで${isAg ? '面談の予約' : '申し込み'}まで済ませる${isAg ? '<br>④「成果」タブで<b style="display:inline;font-size:12px">予約日時を入れて完了</b>を押す（押すまで案件元に報告されません）' : ''}</div>
+    <div class="note-ok"><b>本人参加も報酬の対象です</b>友達を送ったときと同じく、あなたの報酬率で報酬が入り、ランクの累計件数にも数えます（パートナーになる前にあなたをイベントに送っていた人がいる場合は、ブロンズの間は報酬を30%ずつ分けます。くわしくはルールタブへ）。対象の卒年・大学などの条件に当てはまるか、下で確認してから申し込んでください。</div>
     ${c.note ? `<div class="card" style="gap:4px"><b style="font-size:13px">予約する前に確認（条件など）</b><span class="muted" style="white-space:pre-wrap">${esc(c.note)}</span></div>` : ''}`;
     $app.innerHTML = `<div class="top">${back}<h1>自分が参加する</h1></div><div class="body" style="padding-bottom:110px">${bi}</div>
     ${sh.message ? `<div class="foot"><div><button class="primary" onclick="openBookUrl()">予約ページを開く</button></div></div>` : ''}`;
@@ -372,8 +371,7 @@ async function renderResults() {
       <div class="row" style="align-items:center"><b style="font-size:14px">${esc(r.student)}さん</b><span class="chip ${cls[r.label]}">${r.label}</span></div>
       <span class="muted">${fmtDate(r.date)} ${esc(r.company)}・${yen(r.price)}</span>
       ${r.needsBooking ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">エージェントの面談の予約日時が入っていません。友達に予約した日時を確認して入れてください（入れるまで案件元に報告されません）</span><div class="grid2"><label>日付<input type="date" id="bd-${r.id}"></label><label>開始時間<select id="bt-${r.id}"><option value="">選ぶ</option>${timeOpts()}</select></label></div><div class="grid2"><button class="primary sm" onclick="confirmBooking('${r.id}', this)">予約日時を入れて完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
-        : r.needsConfirm ? `<div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid #EEEEEE;padding-top:8px"><span class="muted">友達が案件元の申込ページで予約まで済ませたか確認して、どちらかを押してください（押すまで案件元に報告されません）</span><div class="grid2"><button class="primary sm" onclick="confirmApply('${r.id}', this)">申し込み完了</button><button class="ghost" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this)">申し込んでいない</button></div></div>`
-        : r.canCancel ? `<a href="#" class="cancel" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this);return false">間違えた場合は取り消す</a>` : ''}
+        : (r.needsConfirm || r.canCancel) ? `<a href="#" class="cancel" onclick="cancelRow('${r.id}', '${esc(r.student)}', '${esc(r.company)}', this);return false">申し込みをキャンセルする（間違えて入力した・友達が申し込まなかった場合）</a>` : ''}
       ${r.label === '否認' ? `<a class="ghost" style="display:flex;align-items:center;justify-content:center;color:#8A3B12;border-color:#8A3B12;font-weight:700" href="${S.appealForm}" target="_blank">参加していた → 証拠を送る</a>` : ''}
     </div>`).join('')}
   </div>` + nav();
@@ -474,10 +472,10 @@ function renderRules() {
       ['<b>ブロンズ</b>', '最初はここから', '<b>60%</b>'],
       ['<b>シルバー</b>', '累計30件で、達成した月の翌月の送客から', '<b>65%</b><br><span class="lbl">前月の売上が15万円以上なら70%</span>'],
       ['<b>ゴールド</b>', '累計100件で、達成した月の翌月の送客から', '<b>70%</b><br><span class="lbl">売上条件なし・降格なし</span>']]) +
-      li(['累計件数に数えるのは、<b>単価7,000円以上で成果確定</b>になった送客です（否認や確認中は数えません）', 'シルバーは、3か月以上たって直近3か月の平均が月3件を下回るとブロンズに戻ります。ゴールドは下がりません', 'いまのランクと「次のランクまであと何件か」は、ホームで見られます']))}
+      li(['累計件数に数えるのは、<b>単価7,000円以上で成果確定</b>になった送客です（否認や確認中は数えません）', 'ランクの降格は、今のところありません', 'いまのランクと「次のランクまであと何件か」は、ホームで見られます']))}
     ${sec('単価が低い案件の報酬', tr([['案件の単価', '報酬'], ['7,000円以上', 'ランクの報酬率'], ['5,000〜6,999円', '60%'], ['5,000円未満', '70%']]) + li(['careerlinkの自社イベントは、単価の100%が報酬です']))}
-    ${sec('紹介報酬（友達をパートナーに誘ったとき）', tr([['期間', 'あなたの報酬'], ['紹介した人の登録から3か月', 'その人の売上の<b>10%</b>'], ['4か月目以降', 'その人が送客している限り<b>ずっと5%</b>']]) + li(['対象は、あなたの紹介で<b>12/1以降に登録した</b>パートナーです（12/1より前からの既存パートナーを紹介者とひもづけたい場合は、後藤に連絡してください。個別に対応します）', 'ゴールドの人が紹介した場合は、10%の期間が<b>6か月</b>になります（その後はずっと5%）', '紹介された人の報酬は減りません（careerlinkの取り分から出します）', '紹介で新しく登録した人は、<b>最初の1か月はシルバーと同じ65%</b>からスタートできます（既存パートナーをひもづけた場合は対象外）']))}
-    ${sec('自分のリンクで本人が参加するとき', li(['自分の専用リンクから<b>あなた自身が参加しても大丈夫</b>です。友達を送ったときと同じように報酬が出ます', '本人参加も<b>ランクの累計件数に数えます</b>。回数の上限はありません', '本人参加の分には、あなたを紹介した人への紹介報酬は付きません']))}
+    ${sec('紹介報酬（友達をパートナーに誘ったとき）', tr([['期間', 'あなたの報酬'], ['紹介した人が初めて送客した日から3か月', 'その人の売上の<b>10%</b>'], ['4か月目以降', 'その人が送客している限り<b>ずっと5%</b>']]) + li(['<b>すべてのパートナー</b>が対象です（すでに登録済みのパートナーを紹介者とひもづけたい場合は、後藤に連絡してください。個別に対応します）', 'ゴールドの人が紹介した場合は、10%の期間が<b>6か月</b>になります（その後はずっと5%）', '紹介された人の報酬は減りません（careerlinkの取り分から出します）', '紹介で新しく登録した人は、<b>最初の1か月はシルバーと同じ65%</b>からスタートできます（既存パートナーをひもづけた場合は対象外）', 'あなたか紹介した人のどちらかが退会すると、紹介報酬はそこで終わります']))}
+    ${sec('自分のリンクで本人が参加するとき', li(['自分の専用リンクから<b>あなた自身が参加しても大丈夫</b>です。友達を送ったときと同じように報酬が出ます', '本人参加も<b>ランクの累計件数に数えます</b>。回数の上限はありません', '本人参加の分には、あなたを紹介した人への紹介報酬は付きません', '<b>パートナーになる前に、あなたをイベントに送っていた人（紹介元）がいる場合</b>：あなたがブロンズの間は、本人参加の報酬を<b>あなた30%・紹介元30%</b>で分けます。この間の本人参加は、紹介元のランクの件数に数えます', '<b>シルバーになったら</b>、その次の月の参加分から本人参加はすべてあなたの報酬（あなたの報酬率）になり、件数もあなたに入ります', '紹介元が複数いる場合は、<b>最初にあなたを送った人</b>が紹介元になります']))}
     ${sec('友達をパートナーに誘うとき', li(['誘うのは、<b>顔が広い・就活に前向き・人に情報を回すのが好き</b>な友達がおすすめです', '流れ：①アプリの「友達を誘う」から申請 → ②後藤が確認（cueつながりの子は髙山も確認できます。後藤がまだ知らない子のときだけ15分ほど電話） → ③承認されると、その友達専用の招待リンクがアプリに出ます → ④友達にリンクを送る → ⑤友達がリンクから名前を登録したら完了', '招待リンクは<b>1人1回だけ</b>使えます（有効期限は発行から30日）', '「簡単に稼げる」「副業」のような誘い方はしないでください。就活の情報を回してくれる仲間として誘ってください']) + '<button class="ghost" onclick="go(\'invite\')">友達を誘う画面へ</button>')}
     ${sec('サークル・団体への還元', li(['送った友達がcareerlinkと連携しているサークルのメンバーなら、売上の<b>10%</b>をそのサークルの活動費として還元します', 'サークル経由で登録したパートナーの売上も、<b>3か月は10%・その後はずっと5%</b>をサークルに還元します（この場合、個人の紹介報酬は付きません）', '1件の送客でサークルに還元するのは最大10%です', '<b>連携の流れ</b>：アプリの「友達を誘う」で「サークル・団体ごと連携したい」を選んで申請 → 後藤が承認 → 代表向けの連携リンクを代表に送る → 代表が活動費の振込先と名簿を登録 → メンバー向けの招待リンクを団体のグループLINEに流す', '活動費は毎月、代表の口座に振り込みます。名簿は年に1回出し直してもらいます', '個人の紹介報酬とサークルへの還元が重なったときは、<b>紹介報酬を先に</b>払い、残りをサークルへ還元します（合計10%まで）']))}
     ${sec('報酬が支払われるまで', li(['<b>①送客</b>：アプリの専用リンクを友達に送る。友達が名前を入れると自動で記録されます', '<b>②成果の確定</b>：案件元が参加を確認すると「未着金」（成果は出ていて、入金待ち）、案件元からcareerlinkに入金されると「確定」になります。参加が確認できないと「否認」です', '<b>③支払通知</b>：その月の分を<b>翌月30日ごろにまとめて1回</b>お送りします（例：11月分→12/30ごろ。LINEでお知らせします）。その時点で確認中の送客は、確定したあとの支払通知に入ります', '<b>④確認</b>：アプリで明細を見て「内容を確認しました」を押す。届いてから7日以内に連絡がない場合は、確認済みとして扱います', '<b>⑤振込</b>：<b>翌々月5日ごろ</b>に、登録した口座へ振り込みます（例：11月分→1/5ごろ）']))}
