@@ -64,6 +64,7 @@ nav button.on{color:#0B6E4F;font-weight:700}
 .center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:32px;text-align:center}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#111111;color:#FFFFFF;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
+.nocopy{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .sel{border:2px solid #0B6E4F !important;background:#E3F1EA !important}
 .cgrid{display:flex;flex-direction:column;gap:12px}
 @media (min-width:900px){
@@ -130,6 +131,7 @@ function render() {
   if (v === 'home') return renderHome();
   if (v === 'cases') return renderCases();
   if (v === 'share') return renderShare();
+  if (v === 'overview') return renderOverview();
   if (v === 'results') return renderResults();
   if (v === 'report') return renderReport();
   if (v === 'payment') return renderPayment();
@@ -239,6 +241,7 @@ function casesList(list) {
       <div class="row" style="align-items:flex-start"><div style="display:flex;flex-direction:column;gap:4px">${c.isNew ? '<span class="new">NEW</span>' : ''}<span class="cname">${esc(c.name)}</span></div><span class="price">${yen(c.price)}</span></div>
       <span class="muted">${esc(caseMeta(c))}</span>
       ${(() => { const k = condOf(c); return k.target || k.ng ? `<a href="#" onclick="openDetail('${c.id}');return false" class="cond">${k.target ? `<span><b>対象</b>${esc(k.target)}</span>` : ''}${k.ng ? '<span class="ngtag">NG条件あり</span>' : ''}<span class="more">条件を見る ›</span></a>` : ''; })()}
+      ${overviewOf(c) ? `<button class="ghost" onclick="openOverview('${c.id}')">イベントの概要を見る（パートナー用）</button>` : ''}
       ${c.hasUrl ? `<div class="grid2"><button class="primary sm" onclick="openShare('${c.id}')">友達に送る</button><button class="ghost" onclick="copyFor('${c.id}')">文面をコピー</button></div><button class="ghost" onclick="openBook('${c.id}')">自分が参加する（予約する）</button>`
         : `<div class="grid2"><button class="ghost" onclick="openDetail('${c.id}')">くわしく見る</button><button class="ghost" onclick="startReport('${c.id}')">報告する</button></div>`}
       ${c.track.sent ? `<span class="lbl">あなたの実績：送客 ${c.track.sent} → 成果 ${c.track.won}</span>` : ''}
@@ -264,6 +267,46 @@ function condOf(c) {
     if (items.length >= 3) break;
   }
   return { target: items.join('／').slice(0, 70), ng: /NG|非承認|対象外/.test(c.note || '') };
+}
+// ===== イベントの概要（パートナー確認用） =====
+// 公式サイトのURLは、ここにも画面にも載せない（友達が直接申し込むと送客が記録されないため）。
+// 新しいイベントは、案件名に当てはまる言葉（match）と概要を1つ足すと、その案件にボタンが出る。
+const OVERVIEWS = [
+  { match: /ジョブハント|JOB ?HUNT/i, title: 'ジョブハント（JOB HUNT）', by: '株式会社HRteam',
+    what: '会社の説明を一方的に聞くのではなく、企業の社長や人事と少人数で話すことを重視した就活イベントです。',
+    points: ['知名度や規模より「誰と働くか」「どんな雰囲気か」を知りたい人に向いています', 'ベンチャーから優良企業まで参加します', '予約後、運営事務局から確認の電話が来ることがあります'] },
+  { match: /チアフェス/, title: 'チアフェス', by: '株式会社Cheer（チアキャリア）',
+    what: 'ベンチャー・成長企業と出会える、採用直結型の就活イベントです。チームで企業に自分たちを売り込む「採用ゲーム」がメインです。',
+    flow: ['1人30秒の自己紹介', '企業のPR', '採用ゲーム（チームで作戦会議 → 企業にプレゼン、フィードバックをもらう）', 'スカウト面談（スカウトされた人だけ）', '人事との座談会'],
+    points: ['持ち物は筆記用具と飲み物など', 'プレゼンや企画の練習をしたい人に向いています'] },
+  { match: /デアイバ|DEiBA/i, title: 'デアイバ（DEiBA）', by: 'DEiBA Company',
+    what: '1日でグループディスカッションを何度も実践し、企業からスカウトをもらえる就活イベントです。',
+    flow: ['ガイダンス（流れと評価のポイントの説明）', 'グループディスカッション（15分×4〜5回。毎回、企業の人事からフィードバック）', '企業との対話会', 'スカウトと個人の評価シートの公開'],
+    points: ['グループディスカッションが初めての人も多く参加しています', '1日で練習量をこなしたい人に向いています'] },
+  { match: /ミーツカンパニー|Meets ?Company/i, title: 'ミーツカンパニー（Meets Company）', by: '株式会社DYM',
+    what: '企業の社長や人事と座談会形式で直接話せる、少人数の合同説明会です。1回に2〜8社が参加します。',
+    flow: ['学生同士の自己紹介', '企業の紹介（1社5分ほど）', 'グループワーク', '座談会（1社15分ほど。企業が各テーブルを回る）'],
+    points: ['その場の評価によって、選考の案内をもらえることがあります', '日程によって内容が変わります（GD・面接会付き・理系向けなど）'] },
+  { match: /Happy ?就活 ?LAB/i, title: 'Happy就活LAB', by: '株式会社H4',
+    what: '企業の採用担当者と近い距離で話せる、少人数の就活イベントです。最近の関西開催は、企業3〜4社・学生25人前後でした。',
+    flow: ['アイスブレイク', '企業のプレゼン', 'ワーク（回によって自己分析・模擬面接・グループディスカッションなど）', '企業との座談会'],
+    points: ['採用担当者からフィードバックをもらえます', '企業によっては、選考を一部スキップできる案内が出ることがあります'] }
+];
+function overviewOf(c) { return OVERVIEWS.find(o => o.match.test((c && c.name) || '')); }
+function openOverview(id) { S.ovId = id; go('overview'); }
+function renderOverview() {
+  const c = findCase(S.ovId) || {}, o = overviewOf(c);
+  if (!o) { S.view = 'cases'; return renderCases(); }
+  const list = (a, num) => `<div style="display:flex;flex-direction:column;gap:8px">${a.map((x, i) => `<div style="display:flex;gap:8px;font-size:13px;line-height:1.6"><b style="color:#0B6E4F;flex:none;min-width:14px">${num ? i + 1 : '・'}</b><span>${esc(x)}</span></div>`).join('')}</div>`;
+  $app.innerHTML = `<div class="top">${back.replace(/go\(.*?\)"/, "go('cases')\"")}<h1>イベントの概要</h1></div>
+  <div class="body nocopy" style="padding-bottom:110px">
+    <div class="alert" style="display:block;line-height:1.7"><b>パートナー確認用のページです</b>友達に案内するときは、下の「友達に送る」からあなた専用のリンクを送ってください。公式サイトなどから直接申し込まれると、あなたの送客として記録されません。</div>
+    <div class="card"><div><b style="font-size:16px">${esc(o.title)}</b><div class="lbl">運営：${esc(o.by)}</div></div><span style="font-size:14px;line-height:1.7">${esc(o.what)}</span></div>
+    ${o.flow ? `<div class="card"><b style="font-size:14px">当日の流れ（目安）</b>${list(o.flow, true)}<span class="lbl">回によって変わることがあります</span></div>` : ''}
+    <div class="card"><b style="font-size:14px">知っておくとよいこと</b>${list(o.points)}</div>
+    ${c.note ? `<div class="card" style="gap:6px"><b style="font-size:14px">この日程の詳細・条件</b><span class="lbl">${esc(c.name)}</span><span style="font-size:13px;line-height:1.7;white-space:pre-wrap;word-break:break-word">${esc(c.note)}</span></div>` : ''}
+  </div>
+  ${c.hasUrl ? `<div class="foot"><div><button class="primary" onclick="openShare('${c.id}')">友達に送る</button></div></div>` : ''}`;
 }
 function findCase(id) { return (S.cases || []).concat((S.home && S.home.cases) || []).find(c => c.id === id); }
 function openDetail(id) { const c = findCase(id); alertBox(c.name, c.note || '詳しい情報はありません'); }
